@@ -1,0 +1,27 @@
+# .NET build and configuration artifacts
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+Crestline.Api/appsettings.Development.json
+appsettings.*.local.json
+
+# Frontend dependencies and build output
+client/node_modules/
+client/dist/
+client/dist-ssr/
+client/*.local
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs and OS files
+logs/
+*.log
+.DS_Store
+Thumbs.db
