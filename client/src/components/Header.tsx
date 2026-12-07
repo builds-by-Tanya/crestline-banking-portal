@@ -1,5 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
+  IconBuildingBank,
+  IconFileCheck,
   IconFileText,
   IconHeadset,
   IconLogout,
@@ -12,6 +14,7 @@ export function Header() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
+  const isCustomer = user?.role === 'Customer'
   const isSupportStaff = user?.role === 'SupportAgent' || user?.role === 'Admin'
   const displayName = user
     ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email
@@ -25,13 +28,41 @@ export function Header() {
   return (
     <header className="top-header">
       <div className="header-left">
-        <NavLink to="/profile" className="brand">
+        <NavLink to={isCustomer ? '/products' : '/profile'} className="brand">
           <img src={crestlineMark} alt="Crestline Banking" className="brand-mark" />
           <span>Crestline Banking</span>
         </NavLink>
 
         {user && (
           <nav className="header-nav" aria-label="Primary navigation">
+            {isCustomer && (
+              <>
+                <NavLink
+                  to="/products"
+                  className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                >
+                  <IconBuildingBank size={16} stroke={1.5} />
+                  <span>Products</span>
+                </NavLink>
+
+                <NavLink
+                  to="/applications"
+                  className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                >
+                  <IconFileText size={16} stroke={1.5} />
+                  <span>Applications</span>
+                </NavLink>
+
+                <NavLink
+                  to="/kyc"
+                  className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                >
+                  <IconFileCheck size={16} stroke={1.5} />
+                  <span>KYC Documents</span>
+                </NavLink>
+              </>
+            )}
+
             <NavLink
               to="/profile"
               className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
@@ -39,15 +70,6 @@ export function Header() {
               <IconUser size={16} stroke={1.5} />
               <span>Profile</span>
             </NavLink>
-
-            <span
-              className="nav-item disabled"
-              title="Available in Day 2 milestone"
-              aria-disabled="true"
-            >
-              <IconFileText size={16} stroke={1.5} />
-              <span>Applications</span>
-            </span>
 
             {isSupportStaff && (
               <NavLink
