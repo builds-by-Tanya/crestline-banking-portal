@@ -7,6 +7,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<CustomerProfile> CustomerProfiles => Set<CustomerProfile>();
+    public DbSet<BankingProduct> BankingProducts => Set<BankingProduct>();
+    public DbSet<ProductApplication> ProductApplications => Set<ProductApplication>();
+    public DbSet<KycDocument> KycDocuments => Set<KycDocument>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

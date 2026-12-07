@@ -20,6 +20,10 @@ client/*.local
 .env.*
 !.env.example
 
+# Local dev KYC storage fallback
+local-kyc-storage/
+Crestline.Api/local-kyc-storage/
+
 # Logs and OS files
 logs/
 *.log
