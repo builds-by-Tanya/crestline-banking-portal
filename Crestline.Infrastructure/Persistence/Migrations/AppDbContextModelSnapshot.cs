@@ -22,6 +22,55 @@ namespace Crestline.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Crestline.Core.Entities.ApplicationStatusHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<string>("ChangedByRole")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("changed_by_role");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("changed_by_user_id");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("from_status");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("ProductApplicationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_application_id");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("to_status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductApplicationId", "ChangedAt")
+                        .HasDatabaseName("ix_application_status_history_app_changed_at");
+
+                    b.ToTable("application_status_history", (string)null);
+                });
+
             modelBuilder.Entity("Crestline.Core.Entities.BankingProduct", b =>
                 {
                     b.Property<Guid>("Id")
@@ -247,6 +296,71 @@ namespace Crestline.Infrastructure.Persistence.Migrations
                     b.ToTable("kyc_documents", (string)null);
                 });
 
+            modelBuilder.Entity("Crestline.Core.Entities.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EmailDeliveryStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("NotAttempted")
+                        .HasColumnName("email_delivery_status");
+
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_read");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("message");
+
+                    b.Property<Guid?>("ProductApplicationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_application_id");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductApplicationId");
+
+                    b.HasIndex("UserId", "IsRead", "CreatedAt")
+                        .HasDatabaseName("ix_notifications_user_read_created_at");
+
+                    b.ToTable("notifications", (string)null);
+                });
+
             modelBuilder.Entity("Crestline.Core.Entities.ProductApplication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -257,6 +371,11 @@ namespace Crestline.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("BankingProductId")
                         .HasColumnType("uuid")
                         .HasColumnName("banking_product_id");
+
+                    b.Property<string>("DecisionNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("decision_notes");
 
                     b.Property<string>("Purpose")
                         .HasMaxLength(500)
@@ -273,6 +392,14 @@ namespace Crestline.Infrastructure.Persistence.Migrations
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("requested_amount");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_user_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -351,6 +478,17 @@ namespace Crestline.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Crestline.Core.Entities.ApplicationStatusHistory", b =>
+                {
+                    b.HasOne("Crestline.Core.Entities.ProductApplication", "ProductApplication")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("ProductApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProductApplication");
+                });
+
             modelBuilder.Entity("Crestline.Core.Entities.CustomerProfile", b =>
                 {
                     b.HasOne("Crestline.Core.Entities.User", "User")
@@ -371,6 +509,24 @@ namespace Crestline.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Crestline.Core.Entities.User", "User")
                         .WithMany("KycDocuments")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProductApplication");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Crestline.Core.Entities.Notification", b =>
+                {
+                    b.HasOne("Crestline.Core.Entities.ProductApplication", "ProductApplication")
+                        .WithMany()
+                        .HasForeignKey("ProductApplicationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Crestline.Core.Entities.User", "User")
+                        .WithMany("Notifications")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -407,6 +563,8 @@ namespace Crestline.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Crestline.Core.Entities.ProductApplication", b =>
                 {
                     b.Navigation("KycDocuments");
+
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("Crestline.Core.Entities.User", b =>
@@ -414,6 +572,8 @@ namespace Crestline.Infrastructure.Persistence.Migrations
                     b.Navigation("Applications");
 
                     b.Navigation("KycDocuments");
+
+                    b.Navigation("Notifications");
 
                     b.Navigation("Profile");
                 });

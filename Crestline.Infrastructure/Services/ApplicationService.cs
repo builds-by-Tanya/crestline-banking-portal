@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Crestline.Core.DTOs.Applications;
+using Crestline.Core.DTOs.Kyc;
 using Crestline.Core.Entities;
 using Crestline.Core.Enums;
 using Crestline.Core.Exceptions;
@@ -85,6 +86,31 @@ public sealed class ApplicationService(AppDbContext dbContext) : IApplicationSer
         };
 
         dbContext.ProductApplications.Add(application);
+        dbContext.ApplicationStatusHistory.Add(new ApplicationStatusHistory
+        {
+            Id = Guid.NewGuid(),
+            ProductApplicationId = application.Id,
+            FromStatus = null,
+            ToStatus = ApplicationStatus.Submitted,
+            ChangedByUserId = userId,
+            ChangedByRole = UserRole.Customer.ToString(),
+            Notes = "Application submitted by customer.",
+            ChangedAt = now
+        });
+
+        dbContext.Notifications.Add(new Notification
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            ProductApplicationId = application.Id,
+            Type = NotificationType.ApplicationSubmitted,
+            Title = $"Application {referenceNumber} submitted",
+            Message = $"Your application for {product.Name} has been received and queued for review.",
+            IsRead = false,
+            EmailDeliveryStatus = EmailDeliveryStatus.NotAttempted,
+            CreatedAt = now
+        });
+
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return new ProductApplicationDto(
@@ -128,7 +154,7 @@ public sealed class ApplicationService(AppDbContext dbContext) : IApplicationSer
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<ProductApplicationDto> GetApplicationByIdAsync(
+    public async Task<ProductApplicationDetailDto> GetApplicationByIdAsync(
         Guid applicationId,
         Guid requesterUserId,
         UserRole requesterRole,
@@ -136,22 +162,10 @@ public sealed class ApplicationService(AppDbContext dbContext) : IApplicationSer
     {
         var application = await dbContext.ProductApplications
             .AsNoTracking()
-            .Where(a => a.Id == applicationId)
-            .Select(a => new ProductApplicationDto(
-                a.Id,
-                a.ReferenceNumber,
-                a.UserId,
-                a.BankingProductId,
-                a.BankingProduct.Code,
-                a.BankingProduct.Name,
-                a.BankingProduct.Category.ToString(),
-                a.RequestedAmount,
-                a.Purpose,
-                a.Status.ToString(),
-                a.KycDocuments.Count,
-                a.SubmittedAt,
-                a.UpdatedAt))
-            .FirstOrDefaultAsync(cancellationToken);
+            .Include(a => a.BankingProduct)
+            .Include(a => a.StatusHistory)
+            .Include(a => a.KycDocuments)
+            .FirstOrDefaultAsync(a => a.Id == applicationId, cancellationToken);
 
         if (application is null)
             throw new NotFoundException("Product application was not found.");
@@ -162,7 +176,54 @@ public sealed class ApplicationService(AppDbContext dbContext) : IApplicationSer
             throw new ForbiddenException("You do not have access to this application.");
         }
 
-        return application;
+        return ToDetailDto(application);
+    }
+
+    internal static ProductApplicationDetailDto ToDetailDto(ProductApplication application)
+    {
+        var history = application.StatusHistory
+            .OrderBy(h => h.ChangedAt)
+            .Select(h => new ApplicationStatusHistoryDto(
+                h.Id,
+                h.FromStatus?.ToString(),
+                h.ToStatus.ToString(),
+                h.ChangedByUserId,
+                h.ChangedByRole,
+                h.Notes,
+                h.ChangedAt))
+            .ToList();
+
+        var docs = application.KycDocuments
+            .OrderByDescending(d => d.UploadedAt)
+            .Select(d => new KycDocumentDto(
+                d.Id,
+                d.ProductApplicationId,
+                application.ReferenceNumber,
+                d.DocumentType.ToString(),
+                d.OriginalFileName,
+                d.ContentType,
+                d.FileSizeBytes,
+                d.Status.ToString(),
+                d.UploadedAt))
+            .ToList();
+
+        return new ProductApplicationDetailDto(
+            application.Id,
+            application.ReferenceNumber,
+            application.UserId,
+            application.BankingProductId,
+            application.BankingProduct.Code,
+            application.BankingProduct.Name,
+            application.BankingProduct.Category.ToString(),
+            application.RequestedAmount,
+            application.Purpose,
+            application.Status.ToString(),
+            application.DecisionNotes,
+            application.ReviewedAt,
+            application.SubmittedAt,
+            application.UpdatedAt,
+            history,
+            docs);
     }
 
     private async Task<string> GenerateUniqueReferenceAsync(CancellationToken cancellationToken)

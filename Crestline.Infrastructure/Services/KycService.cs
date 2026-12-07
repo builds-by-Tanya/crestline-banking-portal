@@ -163,7 +163,8 @@ public sealed class KycService(
 
     public async Task<KycDownloadUrlDto> GetDocumentDownloadUrlAsync(
         Guid documentId,
-        Guid userId,
+        Guid requesterUserId,
+        UserRole requesterRole,
         string apiBaseUrl,
         CancellationToken cancellationToken = default)
     {
@@ -174,8 +175,11 @@ public sealed class KycService(
         if (document is null)
             throw new NotFoundException("KYC document was not found.");
 
-        if (document.UserId != userId)
+        if (document.UserId != requesterUserId &&
+            requesterRole is not (UserRole.Admin or UserRole.SupportAgent))
+        {
             throw new ForbiddenException("You do not have access to this KYC document.");
+        }
 
         var (url, expiresAt) = await storageService.GetDownloadUrlAsync(
             document.S3BucketName,
@@ -223,7 +227,8 @@ public sealed class KycService(
 
     public async Task<(Stream Content, string ContentType, string FileName)> OpenLocalDocumentAsync(
         Guid documentId,
-        Guid userId,
+        Guid requesterUserId,
+        UserRole requesterRole,
         CancellationToken cancellationToken = default)
     {
         var document = await dbContext.KycDocuments
@@ -233,8 +238,11 @@ public sealed class KycService(
         if (document is null)
             throw new NotFoundException("KYC document was not found.");
 
-        if (document.UserId != userId)
+        if (document.UserId != requesterUserId &&
+            requesterRole is not (UserRole.Admin or UserRole.SupportAgent))
+        {
             throw new ForbiddenException("You do not have access to this KYC document.");
+        }
 
         var opened = await storageService.OpenLocalFallbackAsync(
             document.S3ObjectKey,

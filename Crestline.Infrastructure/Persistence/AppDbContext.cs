@@ -10,6 +10,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BankingProduct> BankingProducts => Set<BankingProduct>();
     public DbSet<ProductApplication> ProductApplications => Set<ProductApplication>();
     public DbSet<KycDocument> KycDocuments => Set<KycDocument>();
+    public DbSet<ApplicationStatusHistory> ApplicationStatusHistory => Set<ApplicationStatusHistory>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

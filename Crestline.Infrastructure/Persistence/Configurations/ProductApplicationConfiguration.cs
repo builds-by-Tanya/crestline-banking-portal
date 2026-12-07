@@ -46,6 +46,16 @@ public sealed class ProductApplicationConfiguration : IEntityTypeConfiguration<P
             .HasDefaultValue(ApplicationStatus.Submitted)
             .IsRequired();
 
+        builder.Property(a => a.DecisionNotes)
+            .HasColumnName("decision_notes")
+            .HasMaxLength(1000);
+
+        builder.Property(a => a.ReviewedByUserId)
+            .HasColumnName("reviewed_by_user_id");
+
+        builder.Property(a => a.ReviewedAt)
+            .HasColumnName("reviewed_at");
+
         builder.Property(a => a.SubmittedAt)
             .HasColumnName("submitted_at")
             .IsRequired();
