@@ -8,4 +8,5 @@ public sealed class AwsOptions
     public string S3BucketName { get; set; } = string.Empty;
     public string SesSenderEmail { get; set; } = string.Empty;
     public string BedrockModelId { get; set; } = string.Empty;
+    public bool UseLocalStorageFallback { get; set; }
 }
