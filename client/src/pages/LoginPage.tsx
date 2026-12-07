@@ -36,9 +36,9 @@ export function LoginPage() {
     try {
       const user = await login({ email: normalizedEmail, password })
       if (user.role === 'SupportAgent' || user.role === 'Admin') {
-        navigate('/support', { replace: true })
+        navigate('/review', { replace: true })
       } else {
-        navigate('/profile', { replace: true })
+        navigate('/products', { replace: true })
       }
     } catch (err) {
       if (err instanceof ApiError) {
