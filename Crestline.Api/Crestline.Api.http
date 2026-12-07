@@ -3,6 +3,10 @@
 GET {{Crestline_Api_HostAddress}}/api/health
 Accept: application/json
 
+### List banking products
+GET {{Crestline_Api_HostAddress}}/api/products
+Accept: application/json
+
 ### Register customer
 POST {{Crestline_Api_HostAddress}}/api/auth/register
 Content-Type: application/json

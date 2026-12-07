@@ -1,4 +1,6 @@
 using System.Text;
+using Amazon;
+using Amazon.S3;
 using Crestline.Api.Middleware;
 using Crestline.Api.Services;
 using Crestline.Core.Interfaces;
@@ -26,6 +28,23 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
+builder.Services.AddScoped<IBankingProductService, BankingProductService>();
+builder.Services.AddScoped<IApplicationService, ApplicationService>();
+builder.Services.AddScoped<IKycService, KycService>();
+
+var awsOptions = builder.Configuration.GetSection(AwsOptions.SectionName).Get<AwsOptions>() ?? new AwsOptions();
+if (awsOptions.UseLocalStorageFallback)
+{
+    var localRoot = Path.Combine(builder.Environment.ContentRootPath, "local-kyc-storage");
+    builder.Services.AddSingleton<IKycStorageService>(new LocalFileKycStorageService(localRoot));
+}
+else
+{
+    var region = RegionEndpoint.GetBySystemName(
+        string.IsNullOrWhiteSpace(awsOptions.Region) ? "us-east-1" : awsOptions.Region);
+    builder.Services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(region));
+    builder.Services.AddScoped<IKycStorageService, S3KycStorageService>();
+}
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
 var signingKey = string.IsNullOrWhiteSpace(jwtOptions.SigningKey)
@@ -102,21 +121,27 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
 
-    var seedPassword = app.Configuration["Seed:DefaultPassword"];
-    if (!string.IsNullOrWhiteSpace(seedPassword))
+try
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    await DatabaseSeeder.SeedBankingProductsAsync(db);
+
+    if (app.Environment.IsDevelopment())
     {
-        try
+        var seedPassword = app.Configuration["Seed:DefaultPassword"];
+        if (!string.IsNullOrWhiteSpace(seedPassword))
         {
-            await using var scope = app.Services.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             await DatabaseSeeder.SeedDemoUsersAsync(db, seedPassword);
         }
-        catch (Exception ex)
-        {
-            app.Logger.LogWarning(ex, "Skipped development demo seeding; database is not reachable yet.");
-        }
     }
+}
+catch (Exception ex)
+{
+    app.Logger.LogWarning(ex, "Skipped startup seeding; database is not reachable yet.");
 }
 
 app.UseCors("ViteDev");
