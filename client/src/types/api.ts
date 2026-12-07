@@ -2,6 +2,22 @@ export type UserRole = 'Customer' | 'SupportAgent' | 'Admin'
 
 export type KycStatus = 'NotSubmitted' | 'Pending' | 'Verified' | 'Rejected'
 
+export type ProductCategory =
+  | 'SavingsAccount'
+  | 'CheckingAccount'
+  | 'CreditCard'
+  | 'PersonalLoan'
+  | 'TermDeposit'
+
+export type ApplicationStatus = 'Submitted' | 'UnderReview' | 'Approved' | 'Rejected'
+
+export type KycDocumentType =
+  | 'Passport'
+  | 'NationalId'
+  | 'DriversLicense'
+  | 'AddressProof'
+  | 'IncomeProof'
+
 export interface UserSummary {
   id: string
   email: string
@@ -60,6 +76,58 @@ export interface UpdateProfilePayload {
   postalCode: string
   employmentStatus: string
   annualIncome: number
+}
+
+export interface BankingProduct {
+  id: string
+  code: string
+  name: string
+  category: ProductCategory
+  description: string
+  interestRateApr: number
+  minAnnualIncome: number
+  eligibilityNotes: string
+  requiresRequestedAmount: boolean
+  isActive: boolean
+}
+
+export interface CreateApplicationPayload {
+  bankingProductId: string
+  requestedAmount: number | null
+  purpose: string | null
+}
+
+export interface ProductApplication {
+  id: string
+  referenceNumber: string
+  userId: string
+  bankingProductId: string
+  productCode: string
+  productName: string
+  productCategory: ProductCategory
+  requestedAmount: number | null
+  purpose: string | null
+  status: ApplicationStatus
+  kycDocumentCount: number
+  submittedAt: string
+  updatedAt: string
+}
+
+export interface KycDocument {
+  id: string
+  productApplicationId: string | null
+  applicationReferenceNumber: string | null
+  documentType: KycDocumentType
+  originalFileName: string
+  contentType: string
+  fileSizeBytes: number
+  status: KycStatus
+  uploadedAt: string
+}
+
+export interface KycDownloadUrl {
+  url: string
+  expiresAt: string
 }
 
 export interface ProblemDetails {

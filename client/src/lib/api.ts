@@ -1,9 +1,15 @@
 import {
   ApiError,
   type AuthResponse,
+  type BankingProduct,
+  type CreateApplicationPayload,
   type CustomerProfile,
+  type KycDocument,
+  type KycDownloadUrl,
   type LoginPayload,
   type ProblemDetails,
+  type ProductApplication,
+  type ProductCategory,
   type RegisterPayload,
   type UpdateProfilePayload,
   type UserSummary,
@@ -45,8 +51,9 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const token = getStoredToken()
   const headers = new Headers(options.headers)
+  const isFormData = options.body instanceof FormData
 
-  if (!headers.has('Content-Type') && options.body) {
+  if (!isFormData && !headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json')
   }
   if (token && !headers.has('Authorization')) {
@@ -94,5 +101,39 @@ export const profileApi = {
     apiFetch<CustomerProfile>('/api/profile', {
       method: 'PUT',
       body: JSON.stringify(payload),
+    }),
+}
+
+export const productsApi = {
+  list: (category?: ProductCategory) =>
+    apiFetch<BankingProduct[]>(
+      category ? `/api/products?category=${encodeURIComponent(category)}` : '/api/products',
+    ),
+  get: (id: string) => apiFetch<BankingProduct>(`/api/products/${encodeURIComponent(id)}`),
+}
+
+export const applicationsApi = {
+  create: (payload: CreateApplicationPayload) =>
+    apiFetch<ProductApplication>('/api/applications', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  mine: () => apiFetch<ProductApplication[]>('/api/applications/mine'),
+  get: (id: string) =>
+    apiFetch<ProductApplication>(`/api/applications/${encodeURIComponent(id)}`),
+}
+
+export const kycApi = {
+  upload: (formData: FormData) =>
+    apiFetch<KycDocument>('/api/kyc/upload', {
+      method: 'POST',
+      body: formData,
+    }),
+  list: () => apiFetch<KycDocument[]>('/api/kyc/documents'),
+  getDownloadUrl: (id: string) =>
+    apiFetch<KycDownloadUrl>(`/api/kyc/documents/${encodeURIComponent(id)}/download-url`),
+  remove: (id: string) =>
+    apiFetch<void>(`/api/kyc/documents/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
 }
