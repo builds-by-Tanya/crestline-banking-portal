@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: crestline-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crestline
+      POSTGRES_USER: crestline_app
+      POSTGRES_PASSWORD: crestline_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - crestline_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crestline_app -d crestline"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  crestline_pgdata:
