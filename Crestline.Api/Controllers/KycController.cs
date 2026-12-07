@@ -78,14 +78,15 @@ public sealed class KycController(
         CancellationToken cancellationToken)
     {
         var userId = GetAuthenticatedUserId();
+        var role = GetAuthenticatedUserRole();
         var apiBaseUrl = $"{Request.Scheme}://{Request.Host}";
-        var result = await kycService.GetDocumentDownloadUrlAsync(id, userId, apiBaseUrl, cancellationToken);
+        var result = await kycService.GetDocumentDownloadUrlAsync(id, userId, role, apiBaseUrl, cancellationToken);
 
         if (result.Url.EndsWith("/local-file", StringComparison.Ordinal))
         {
             var exp = result.ExpiresAt.ToUnixTimeSeconds();
-            var sig = ComputeLocalSignature(id, userId, exp);
-            var signedUrl = $"{result.Url}?uid={userId:D}&exp={exp}&sig={sig}";
+            var sig = ComputeLocalSignature(id, userId, role, exp);
+            var signedUrl = $"{result.Url}?uid={userId:D}&role={role}&exp={exp}&sig={sig}";
             return Ok(new KycDownloadUrlDto(signedUrl, result.ExpiresAt));
         }
 
@@ -100,6 +101,7 @@ public sealed class KycController(
     public async Task<IActionResult> DownloadLocalFile(
         Guid id,
         [FromQuery] Guid uid,
+        [FromQuery] string role,
         [FromQuery] long exp,
         [FromQuery] string sig,
         CancellationToken cancellationToken)
@@ -107,7 +109,10 @@ public sealed class KycController(
         if (exp < DateTimeOffset.UtcNow.ToUnixTimeSeconds())
             throw new UnauthorizedException("Download link has expired.");
 
-        var expected = ComputeLocalSignature(id, uid, exp);
+        if (!Enum.TryParse<UserRole>(role, out var parsedRole))
+            throw new UnauthorizedException("Invalid download role.");
+
+        var expected = ComputeLocalSignature(id, uid, parsedRole, exp);
         if (!CryptographicOperations.FixedTimeEquals(
                 Encoding.UTF8.GetBytes(expected),
                 Encoding.UTF8.GetBytes(sig ?? string.Empty)))
@@ -115,8 +120,10 @@ public sealed class KycController(
             throw new UnauthorizedException("Invalid download signature.");
         }
 
-        var (content, contentType, fileName) = await kycService.OpenLocalDocumentAsync(id, uid, cancellationToken);
-        Response.Headers.ContentDisposition = $"inline; filename=\"{Path.GetFileName(fileName).Replace("\"", string.Empty)}\"";
+        var (content, contentType, fileName) =
+            await kycService.OpenLocalDocumentAsync(id, uid, parsedRole, cancellationToken);
+        Response.Headers.ContentDisposition =
+            $"inline; filename=\"{Path.GetFileName(fileName).Replace("\"", string.Empty)}\"";
         return File(content, contentType);
     }
 
@@ -142,13 +149,19 @@ public sealed class KycController(
         return userId;
     }
 
-    private string ComputeLocalSignature(Guid documentId, Guid userId, long expiresUnix)
+    private UserRole GetAuthenticatedUserRole()
+    {
+        var raw = User.FindFirstValue(ClaimTypes.Role);
+        return Enum.TryParse<UserRole>(raw, out var role) ? role : UserRole.Customer;
+    }
+
+    private string ComputeLocalSignature(Guid documentId, Guid userId, UserRole role, long expiresUnix)
     {
         var key = string.IsNullOrWhiteSpace(jwtOptions.Value.SigningKey)
             ? "crestline-dev-only-fallback-signing-key-32chars"
             : jwtOptions.Value.SigningKey;
 
-        var payload = $"{documentId:D}:{userId:D}:{expiresUnix}";
+        var payload = $"{documentId:D}:{userId:D}:{role}:{expiresUnix}";
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(key));
         var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(payload));
         return Convert.ToHexString(hash).ToLowerInvariant();

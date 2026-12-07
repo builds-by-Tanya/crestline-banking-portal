@@ -37,10 +37,10 @@ public sealed class ApplicationsController(IApplicationService applicationServic
     }
 
     [HttpGet("{id:guid}")]
-    [ProducesResponseType<ProductApplicationDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProductApplicationDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ProductApplicationDto>> GetApplicationById(
+    public async Task<ActionResult<ProductApplicationDetailDto>> GetApplicationById(
         Guid id,
         CancellationToken cancellationToken)
     {
