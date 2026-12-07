@@ -1,12 +1,16 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthContext'
+import { ApplicationDetailPage } from './pages/ApplicationDetailPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { KycPage } from './pages/KycPage'
 import { LoginPage } from './pages/LoginPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 import { ProductsPage } from './pages/ProductsPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
+import { ReviewDetailPage } from './pages/ReviewDetailPage'
+import { ReviewQueuePage } from './pages/ReviewQueuePage'
 import { SupportDeskPage } from './pages/SupportDeskPage'
 import './App.css'
 
@@ -34,10 +38,42 @@ function App() {
             }
           />
           <Route
+            path="/applications/:id"
+            element={
+              <ProtectedRoute>
+                <ApplicationDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/kyc"
             element={
               <ProtectedRoute>
                 <KycPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <ProtectedRoute>
+                <NotificationsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/review"
+            element={
+              <ProtectedRoute>
+                <ReviewQueuePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/review/:id"
+            element={
+              <ProtectedRoute>
+                <ReviewDetailPage />
               </ProtectedRoute>
             }
           />

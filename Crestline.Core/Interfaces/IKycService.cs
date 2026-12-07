@@ -1,4 +1,5 @@
 using Crestline.Core.DTOs.Kyc;
+using Crestline.Core.Enums;
 
 namespace Crestline.Core.Interfaces;
 
@@ -15,7 +16,8 @@ public interface IKycService
 
     Task<KycDownloadUrlDto> GetDocumentDownloadUrlAsync(
         Guid documentId,
-        Guid userId,
+        Guid requesterUserId,
+        UserRole requesterRole,
         string apiBaseUrl,
         CancellationToken cancellationToken = default);
 
@@ -26,6 +28,7 @@ public interface IKycService
 
     Task<(Stream Content, string ContentType, string FileName)> OpenLocalDocumentAsync(
         Guid documentId,
-        Guid userId,
+        Guid requesterUserId,
+        UserRole requesterRole,
         CancellationToken cancellationToken = default);
 }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   IconAlertCircle,
   IconCheck,
+  IconChevronRight,
   IconFilePlus,
   IconInfoCircle,
 } from '@tabler/icons-react'
@@ -43,6 +44,7 @@ function formatDate(iso: string): string {
 
 export function ApplicationsPage() {
   const location = useLocation()
+  const navigate = useNavigate()
   const createdName = (location.state as { createdProductName?: string } | null)
     ?.createdProductName
 
@@ -82,7 +84,7 @@ export function ApplicationsPage() {
           <div>
             <h1 className="page-title">Product Applications</h1>
             <p className="page-subtitle">
-              Track submitted banking product applications and attached verification documents.
+              Track submitted banking product applications and open any row for its status timeline.
             </p>
           </div>
 
@@ -147,11 +149,16 @@ export function ApplicationsPage() {
                   <th>Submitted</th>
                   <th>KYC Docs</th>
                   <th>Status</th>
+                  <th aria-label="Details" />
                 </tr>
               </thead>
               <tbody>
                 {applications.map((app) => (
-                  <tr key={app.id}>
+                  <tr
+                    key={app.id}
+                    className="clickable-row"
+                    onClick={() => navigate(`/applications/${app.id}`)}
+                  >
                     <td className="mono tabular-nums">{app.referenceNumber}</td>
                     <td>
                       <div className="table-primary-text">{app.productName}</div>
@@ -164,6 +171,16 @@ export function ApplicationsPage() {
                       <span className={`status-badge status-${app.status.toLowerCase()}`}>
                         {STATUS_LABELS[app.status] ?? app.status}
                       </span>
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <Link
+                        to={`/applications/${app.id}`}
+                        className="inline-link row-chevron"
+                        onClick={(e) => e.stopPropagation()}
+                        aria-label={`View ${app.referenceNumber}`}
+                      >
+                        <IconChevronRight size={16} stroke={1.5} />
+                      </Link>
                     </td>
                   </tr>
                 ))}

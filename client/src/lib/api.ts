@@ -1,5 +1,6 @@
 import {
   ApiError,
+  type ApplicationStatus,
   type AuthResponse,
   type BankingProduct,
   type CreateApplicationPayload,
@@ -7,10 +8,16 @@ import {
   type KycDocument,
   type KycDownloadUrl,
   type LoginPayload,
+  type NotificationItem,
+  type NotificationListResponse,
   type ProblemDetails,
   type ProductApplication,
+  type ProductApplicationDetail,
   type ProductCategory,
   type RegisterPayload,
+  type ReviewApplicationDetail,
+  type ReviewApplicationListItem,
+  type ReviewDecisionResult,
   type UpdateProfilePayload,
   type UserSummary,
 } from '../types/api'
@@ -120,7 +127,7 @@ export const applicationsApi = {
     }),
   mine: () => apiFetch<ProductApplication[]>('/api/applications/mine'),
   get: (id: string) =>
-    apiFetch<ProductApplication>(`/api/applications/${encodeURIComponent(id)}`),
+    apiFetch<ProductApplicationDetail>(`/api/applications/${encodeURIComponent(id)}`),
 }
 
 export const kycApi = {
@@ -135,5 +142,44 @@ export const kycApi = {
   remove: (id: string) =>
     apiFetch<void>(`/api/kyc/documents/${encodeURIComponent(id)}`, {
       method: 'DELETE',
+    }),
+}
+
+export const reviewApi = {
+  listApplications: (status?: ApplicationStatus, search?: string) => {
+    const params = new URLSearchParams()
+    if (status) params.set('status', status)
+    if (search?.trim()) params.set('search', search.trim())
+    const qs = params.toString()
+    return apiFetch<ReviewApplicationListItem[]>(
+      qs ? `/api/review/applications?${qs}` : '/api/review/applications',
+    )
+  },
+  getApplication: (id: string) =>
+    apiFetch<ReviewApplicationDetail>(`/api/review/applications/${encodeURIComponent(id)}`),
+  updateStatus: (id: string, status: ApplicationStatus, notes: string | null) =>
+    apiFetch<ReviewDecisionResult>(
+      `/api/review/applications/${encodeURIComponent(id)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status, notes }),
+      },
+    ),
+  reviewKyc: (documentId: string, status: 'Verified' | 'Rejected', notes: string | null) =>
+    apiFetch<KycDocument>(`/api/review/kyc/${encodeURIComponent(documentId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, notes }),
+    }),
+}
+
+export const notificationsApi = {
+  list: () => apiFetch<NotificationListResponse>('/api/notifications'),
+  markRead: (id: string) =>
+    apiFetch<NotificationItem>(`/api/notifications/${encodeURIComponent(id)}/read`, {
+      method: 'PATCH',
+    }),
+  markAllRead: () =>
+    apiFetch<void>('/api/notifications/read-all', {
+      method: 'PATCH',
     }),
 }

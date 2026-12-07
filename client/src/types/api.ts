@@ -18,6 +18,19 @@ export type KycDocumentType =
   | 'AddressProof'
   | 'IncomeProof'
 
+export type NotificationType =
+  | 'ApplicationSubmitted'
+  | 'ApplicationUnderReview'
+  | 'ApplicationApproved'
+  | 'ApplicationRejected'
+  | 'KycStatusUpdated'
+
+export type EmailDeliveryStatus =
+  | 'NotAttempted'
+  | 'Sent'
+  | 'Failed'
+  | 'SimulatedLocal'
+
 export interface UserSummary {
   id: string
   email: string
@@ -113,6 +126,35 @@ export interface ProductApplication {
   updatedAt: string
 }
 
+export interface ApplicationStatusHistoryItem {
+  id: string
+  fromStatus: ApplicationStatus | null
+  toStatus: ApplicationStatus
+  changedByUserId: string
+  changedByRole: string
+  notes: string | null
+  changedAt: string
+}
+
+export interface ProductApplicationDetail {
+  id: string
+  referenceNumber: string
+  userId: string
+  bankingProductId: string
+  productCode: string
+  productName: string
+  productCategory: ProductCategory
+  requestedAmount: number | null
+  purpose: string | null
+  status: ApplicationStatus
+  decisionNotes: string | null
+  reviewedAt: string | null
+  submittedAt: string
+  updatedAt: string
+  statusHistory: ApplicationStatusHistoryItem[]
+  kycDocuments: KycDocument[]
+}
+
 export interface KycDocument {
   id: string
   productApplicationId: string | null
@@ -128,6 +170,51 @@ export interface KycDocument {
 export interface KycDownloadUrl {
   url: string
   expiresAt: string
+}
+
+export interface ReviewApplicationListItem {
+  id: string
+  referenceNumber: string
+  userId: string
+  customerName: string
+  customerEmail: string
+  productCode: string
+  productName: string
+  productCategory: ProductCategory
+  requestedAmount: number | null
+  status: ApplicationStatus
+  customerKycStatus: KycStatus
+  kycDocumentCount: number
+  submittedAt: string
+  updatedAt: string
+}
+
+export interface ReviewApplicationDetail {
+  application: ProductApplicationDetail
+  customerProfile: CustomerProfile
+  customerKycDocuments: KycDocument[]
+}
+
+export interface ReviewDecisionResult {
+  application: ProductApplicationDetail
+  emailDeliveryStatus: EmailDeliveryStatus
+}
+
+export interface NotificationItem {
+  id: string
+  productApplicationId: string | null
+  type: NotificationType
+  title: string
+  message: string
+  isRead: boolean
+  emailDeliveryStatus: EmailDeliveryStatus
+  createdAt: string
+  readAt: string | null
+}
+
+export interface NotificationListResponse {
+  notifications: NotificationItem[]
+  unreadCount: number
 }
 
 export interface ProblemDetails {

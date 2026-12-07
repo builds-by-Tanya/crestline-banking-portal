@@ -1,6 +1,8 @@
 using System.Text;
 using Amazon;
 using Amazon.S3;
+using Amazon.SimpleEmail;
+using Amazon.SimpleNotificationService;
 using Crestline.Api.Middleware;
 using Crestline.Api.Services;
 using Crestline.Core.Interfaces;
@@ -31,8 +33,13 @@ builder.Services.AddScoped<IProfileService, ProfileService>();
 builder.Services.AddScoped<IBankingProductService, BankingProductService>();
 builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<IKycService, KycService>();
+builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 var awsOptions = builder.Configuration.GetSection(AwsOptions.SectionName).Get<AwsOptions>() ?? new AwsOptions();
+var awsRegion = RegionEndpoint.GetBySystemName(
+    string.IsNullOrWhiteSpace(awsOptions.Region) ? "us-east-1" : awsOptions.Region);
+
 if (awsOptions.UseLocalStorageFallback)
 {
     var localRoot = Path.Combine(builder.Environment.ContentRootPath, "local-kyc-storage");
@@ -40,10 +47,19 @@ if (awsOptions.UseLocalStorageFallback)
 }
 else
 {
-    var region = RegionEndpoint.GetBySystemName(
-        string.IsNullOrWhiteSpace(awsOptions.Region) ? "us-east-1" : awsOptions.Region);
-    builder.Services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(region));
+    builder.Services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(awsRegion));
     builder.Services.AddScoped<IKycStorageService, S3KycStorageService>();
+}
+
+if (awsOptions.UseLocalNotificationFallback)
+{
+    builder.Services.AddScoped<IExternalNotificationSender, LocalLoggingNotificationSender>();
+}
+else
+{
+    builder.Services.AddSingleton<IAmazonSimpleEmailService>(_ => new AmazonSimpleEmailServiceClient(awsRegion));
+    builder.Services.AddSingleton<IAmazonSimpleNotificationService>(_ => new AmazonSimpleNotificationServiceClient(awsRegion));
+    builder.Services.AddScoped<IExternalNotificationSender, AwsNotificationSender>();
 }
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
