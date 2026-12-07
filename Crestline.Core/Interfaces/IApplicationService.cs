@@ -14,7 +14,7 @@ public interface IApplicationService
         Guid userId,
         CancellationToken cancellationToken = default);
 
-    Task<ProductApplicationDto> GetApplicationByIdAsync(
+    Task<ProductApplicationDetailDto> GetApplicationByIdAsync(
         Guid applicationId,
         Guid requesterUserId,
         UserRole requesterRole,

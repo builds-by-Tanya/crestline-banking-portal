@@ -14,4 +14,5 @@ public sealed class User
     public CustomerProfile? Profile { get; set; }
     public ICollection<ProductApplication> Applications { get; set; } = new List<ProductApplication>();
     public ICollection<KycDocument> KycDocuments { get; set; } = new List<KycDocument>();
+    public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
 }
