@@ -1,6 +1,6 @@
 # Crestline Banking Portal
 
-Full-stack retail banking customer portal and internal support workbench built with ASP.NET Core (.NET 10), React, TypeScript, and AWS managed services.
+Full-stack retail banking customer portal and internal support workbench built with ASP.NET Core (.NET 8), React, TypeScript, and AWS managed services.
 
 ## Planned Scope
 
@@ -28,7 +28,7 @@ docs/                       Architecture and design notes
 
 ## Prerequisites
 
-- .NET 10 SDK (`dotnet --version`)
+- .NET 8 SDK (`dotnet --version`)
 - Node.js 20+ and npm (`node -v`, `npm -v`)
 - PostgreSQL instance (local for development, Amazon RDS for deployment)
 - AWS credentials configured for S3, SES/SNS, Bedrock, and Comprehend when integrating cloud services
