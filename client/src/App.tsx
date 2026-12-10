@@ -1,10 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './components/ProtectedRoute'
-import { AuthProvider } from './context/AuthContext'
+import { AuthProvider, useAuth } from './context/AuthContext'
 import { ApplicationDetailPage } from './pages/ApplicationDetailPage'
 import { ApplicationsPage } from './pages/ApplicationsPage'
 import { KycPage } from './pages/KycPage'
 import { LoginPage } from './pages/LoginPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { ProductsPage } from './pages/ProductsPage'
 import { ProfilePage } from './pages/ProfilePage'
@@ -17,11 +18,31 @@ import { SupportTicketDetailPage } from './pages/SupportTicketDetailPage'
 import { SupportTicketsPage } from './pages/SupportTicketsPage'
 import './App.css'
 
+function RoleHomeRedirect() {
+  const { user, isAuthenticated, isLoading } = useAuth()
+  if (isLoading) {
+    return (
+      <div className="loading-state">
+        <span>Verifying session...</span>
+      </div>
+    )
+  }
+  if (!isAuthenticated || !user) {
+    return <Navigate to="/login" replace />
+  }
+  const target =
+    user.role === 'SupportAgent' || user.role === 'Admin'
+      ? '/support-desk'
+      : '/applications'
+  return <Navigate to={target} replace />
+}
+
 function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<RoleHomeRedirect />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route
@@ -120,7 +141,7 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="*" element={<Navigate to="/products" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>
