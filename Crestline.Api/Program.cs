@@ -1,5 +1,7 @@
 using System.Text;
 using Amazon;
+using Amazon.BedrockRuntime;
+using Amazon.Comprehend;
 using Amazon.S3;
 using Amazon.SimpleEmail;
 using Amazon.SimpleNotificationService;
@@ -35,6 +37,8 @@ builder.Services.AddScoped<IApplicationService, ApplicationService>();
 builder.Services.AddScoped<IKycService, KycService>();
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<ISupportTicketService, SupportTicketService>();
+builder.Services.AddScoped<ISupportAiAssistantService, SupportAiAssistantService>();
 
 var awsOptions = builder.Configuration.GetSection(AwsOptions.SectionName).Get<AwsOptions>() ?? new AwsOptions();
 var awsRegion = RegionEndpoint.GetBySystemName(
@@ -60,6 +64,20 @@ else
     builder.Services.AddSingleton<IAmazonSimpleEmailService>(_ => new AmazonSimpleEmailServiceClient(awsRegion));
     builder.Services.AddSingleton<IAmazonSimpleNotificationService>(_ => new AmazonSimpleNotificationServiceClient(awsRegion));
     builder.Services.AddScoped<IExternalNotificationSender, AwsNotificationSender>();
+}
+
+if (awsOptions.UseLocalAiFallback)
+{
+    builder.Services.AddSingleton<LocalSupportAiFallbackService>();
+    builder.Services.AddSingleton<ISentimentAnalyzer>(sp => sp.GetRequiredService<LocalSupportAiFallbackService>());
+    builder.Services.AddSingleton<ITicketReasoningClient>(sp => sp.GetRequiredService<LocalSupportAiFallbackService>());
+}
+else
+{
+    builder.Services.AddSingleton<IAmazonComprehend>(_ => new AmazonComprehendClient(awsRegion));
+    builder.Services.AddSingleton<IAmazonBedrockRuntime>(_ => new AmazonBedrockRuntimeClient(awsRegion));
+    builder.Services.AddScoped<ISentimentAnalyzer, ComprehendSentimentAnalyzer>();
+    builder.Services.AddScoped<ITicketReasoningClient, BedrockTicketReasoningClient>();
 }
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
@@ -152,6 +170,7 @@ try
         if (!string.IsNullOrWhiteSpace(seedPassword))
         {
             await DatabaseSeeder.SeedDemoUsersAsync(db, seedPassword);
+            await DatabaseSeeder.SeedSampleTicketsAsync(db, seedPassword);
         }
     }
 }
