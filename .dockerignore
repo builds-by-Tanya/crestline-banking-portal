@@ -1,0 +1,13 @@
+.git
+.gitignore
+.vs
+**/bin
+**/obj
+**/local-kyc-storage
+Crestline.Api/appsettings.Development.json
+Crestline.Tests
+client
+docs
+.env
+.env.*
+*.log
