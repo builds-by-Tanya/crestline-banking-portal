@@ -18,6 +18,15 @@ import {
   type ReviewApplicationDetail,
   type ReviewApplicationListItem,
   type ReviewDecisionResult,
+  type ResponseTone,
+  type SentimentLabel,
+  type SupportTicketDetail,
+  type SupportTicketListItem,
+  type TicketAiAnalysis,
+  type TicketMessage,
+  type TicketPriority,
+  type TicketStatus,
+  type CreateTicketPayload,
   type UpdateProfilePayload,
   type UserSummary,
 } from '../types/api'
@@ -182,4 +191,66 @@ export const notificationsApi = {
     apiFetch<void>('/api/notifications/read-all', {
       method: 'PATCH',
     }),
+}
+
+export const ticketsApi = {
+  create: (payload: CreateTicketPayload) =>
+    apiFetch<SupportTicketDetail>('/api/tickets', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  mine: () => apiFetch<SupportTicketListItem[]>('/api/tickets/mine'),
+  get: (id: string) =>
+    apiFetch<SupportTicketDetail>(`/api/tickets/${encodeURIComponent(id)}`),
+  reply: (id: string, body: string, isInternalNote = false, status?: TicketStatus) =>
+    apiFetch<TicketMessage>(`/api/tickets/${encodeURIComponent(id)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ body, isInternalNote, status: status ?? null }),
+    }),
+}
+
+export const supportDeskApi = {
+  listTickets: (filters?: {
+    status?: TicketStatus
+    priority?: TicketPriority
+    sentiment?: SentimentLabel
+    search?: string
+  }) => {
+    const params = new URLSearchParams()
+    if (filters?.status) params.set('status', filters.status)
+    if (filters?.priority) params.set('priority', filters.priority)
+    if (filters?.sentiment) params.set('sentiment', filters.sentiment)
+    if (filters?.search?.trim()) params.set('search', filters.search.trim())
+    const qs = params.toString()
+    return apiFetch<SupportTicketListItem[]>(
+      qs ? `/api/support-desk/tickets?${qs}` : '/api/support-desk/tickets',
+    )
+  },
+  getTicket: (id: string) =>
+    apiFetch<SupportTicketDetail>(`/api/support-desk/tickets/${encodeURIComponent(id)}`),
+  updateTicket: (
+    id: string,
+    payload: { status?: TicketStatus; priority?: TicketPriority },
+  ) =>
+    apiFetch<SupportTicketDetail>(`/api/support-desk/tickets/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: payload.status ?? null,
+        priority: payload.priority ?? null,
+        assignedAgentUserId: null,
+      }),
+    }),
+  analyze: (id: string, tone: ResponseTone = 'Standard') =>
+    apiFetch<TicketAiAnalysis>(`/api/support-desk/tickets/${encodeURIComponent(id)}/analyze`, {
+      method: 'POST',
+      body: JSON.stringify({ tone }),
+    }),
+  suggestReply: (id: string, tone: ResponseTone) =>
+    apiFetch<TicketAiAnalysis>(
+      `/api/support-desk/tickets/${encodeURIComponent(id)}/suggest-reply`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ tone }),
+      },
+    ),
 }
