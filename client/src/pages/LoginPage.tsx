@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { ApiError } from '../types/api'
 
 export function LoginPage() {
-  const { isAuthenticated, login } = useAuth()
+  const { isAuthenticated, user, login } = useAuth()
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
@@ -14,8 +14,12 @@ export function LoginPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  if (isAuthenticated) {
-    return <Navigate to="/profile" replace />
+  if (isAuthenticated && user) {
+    const landing =
+      user.role === 'SupportAgent' || user.role === 'Admin'
+        ? '/support-desk'
+        : '/applications'
+    return <Navigate to={landing} replace />
   }
 
   const handleSubmit = async (event: FormEvent) => {
@@ -34,11 +38,11 @@ export function LoginPage() {
 
     setSubmitting(true)
     try {
-      const user = await login({ email: normalizedEmail, password })
-      if (user.role === 'SupportAgent' || user.role === 'Admin') {
-        navigate('/review', { replace: true })
+      const signedIn = await login({ email: normalizedEmail, password })
+      if (signedIn.role === 'SupportAgent' || signedIn.role === 'Admin') {
+        navigate('/support-desk', { replace: true })
       } else {
-        navigate('/products', { replace: true })
+        navigate('/applications', { replace: true })
       }
     } catch (err) {
       if (err instanceof ApiError) {

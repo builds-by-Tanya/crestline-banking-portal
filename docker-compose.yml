@@ -17,5 +17,28 @@ services:
       timeout: 3s
       retries: 5
 
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: crestline-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__AutoMigrate: "true"
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=crestline;Username=crestline_app;Password=crestline_dev_password"
+      Jwt__Issuer: "Crestline.Api"
+      Jwt__Audience: "Crestline.Client"
+      Jwt__SigningKey: "crestline-local-dev-signing-key-minimum-32-chars"
+      Seed__DefaultPassword: "CrestlineDev!2026"
+      AWS__UseLocalStorageFallback: "true"
+      AWS__UseLocalNotificationFallback: "true"
+      AWS__UseLocalAiFallback: "true"
+
 volumes:
   crestline_pgdata:

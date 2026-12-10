@@ -1,72 +1,148 @@
 # Crestline Banking Portal
 
-Full-stack retail banking customer portal and internal support workbench built with ASP.NET Core (.NET 8), React, TypeScript, and AWS managed services.
+Full-stack retail banking customer portal and internal support workbench built with ASP.NET Core (.NET 8), React, TypeScript, PostgreSQL, and AWS managed services.
 
-## Planned Scope
+## Capabilities
 
-1. **Customer Portal**
-   - Customer registration, profile management, and JWT authentication
-   - Retail banking product applications and status tracking
-   - KYC document upload backed by Amazon S3
-   - Application decision notifications via Amazon SES and Amazon SNS
+### Customer Portal
+- Registration, sign-in, and JWT Bearer session management
+- Customer profile management with server-side validation (age 18+, phone format, address, income)
+- Retail banking product catalog (`SavingsAccount`, `CheckingAccount`, `CreditCard`, `PersonalLoan`, `TermDeposit`)
+- Product application intake and chronological status tracking (`Submitted` -> `UnderReview` -> `Approved` / `Rejected`)
+- KYC document upload (`.pdf`, `.jpg`, `.jpeg`, `.png` up to 5 MB with magic-byte validation) stored privately in Amazon S3 with short-lived pre-signed GET URLs
+- In-app notification center and transactional decision emails
+- Customer support ticketing linked optionally to product applications
 
-2. **Internal Support Desk**
-   - Support ticket summarization via Amazon Bedrock
-   - Customer sentiment scoring via Amazon Comprehend
-   - Drafted agent responses and next-best action recommendations
+### Internal Underwriting & Support Workbench
+- Underwriting queue (`/review`) with status/search filtering, KYC document verification, and decision controls backed by Amazon SES/SNS
+- Support ticket queue (`/support-desk`) with internal notes, status/priority controls, and public replies
+- Case Insights assistant powered by Amazon Comprehend (customer sentiment scoring) and Amazon Bedrock Converse API (ticket summarization, tone-controlled reply drafting, and next-best actions)
 
-## Repository Structure
+## Tech Stack
+
+- **Backend**: ASP.NET Core Web API (.NET 8), Entity Framework Core 8, Npgsql (PostgreSQL), JWT Bearer auth, built-in rate limiting
+- **Frontend**: React 19, TypeScript, Vite, React Router, `@tabler/icons-react`
+- **Tests**: xUnit, EF Core InMemory (`Crestline.Tests`)
+- **AWS Services**: Amazon RDS (PostgreSQL), Amazon S3, Amazon SES, Amazon SNS, Amazon Bedrock, Amazon Comprehend, AWS App Runner, AWS Amplify
+
+## Project Structure
 
 ```text
 CrestlineBanking.sln
-Crestline.Api/              ASP.NET Core Web API host, middleware, endpoints
-Crestline.Core/             Domain entities, DTOs, options, service interfaces
-Crestline.Infrastructure/   EF Core persistence (RDS PostgreSQL) and AWS clients
-client/                     React + TypeScript (Vite) frontend application
-docs/                       Architecture and design notes
+Crestline.Api/              ASP.NET Core Web API host, middleware, controllers
+Crestline.Core/             Domain entities, enums, DTOs, options, service contracts
+Crestline.Infrastructure/   EF Core AppDbContext, migrations, AWS SDK services, dev fallbacks
+Crestline.Tests/            xUnit unit tests for KYC, review workflow, and AI parsing
+client/                     React + TypeScript (Vite) single-page application
+aws/                        Least-privilege IAM policy template
+docs/                       Architecture and AWS deployment documentation
+Dockerfile                  Multi-stage production API container
+amplify.yml                 AWS Amplify build specification
+docker-compose.yml          Local PostgreSQL and optional containerized API stack
 ```
 
-## Prerequisites
+## Local Development Setup
 
+### Prerequisites
 - .NET 8 SDK (`dotnet --version`)
 - Node.js 20+ and npm (`node -v`, `npm -v`)
-- PostgreSQL instance (local for development, Amazon RDS for deployment)
-- AWS credentials configured for S3, SES/SNS, Bedrock, and Comprehend when integrating cloud services
+- Docker Desktop (for local PostgreSQL 16)
 
-## Local Setup
-
-### 1. Backend Configuration
-
-Copy the configuration template and provide local database, JWT, and AWS values:
+### 1. Start PostgreSQL
 
 ```bash
-cp Crestline.Api/appsettings.example.json Crestline.Api/appsettings.Development.json
+docker compose up -d
 ```
 
-`Crestline.Api/appsettings.Development.json` is gitignored and should never be committed with real secrets.
+### 2. Configure Backend Settings
 
-### 2. Run the API
+Copy `Crestline.Api/appsettings.example.json` to `Crestline.Api/appsettings.Development.json` (gitignored) and set local values:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Port=5432;Database=crestline;Username=crestline_app;Password=crestline_dev_password"
+  },
+  "Jwt": {
+    "Issuer": "Crestline.Api",
+    "Audience": "Crestline.Client",
+    "SigningKey": "replace-with-a-32-char-minimum-development-secret",
+    "AccessTokenMinutes": 60
+  },
+  "Seed": {
+    "DefaultPassword": "CrestlineDev!2026"
+  },
+  "AWS": {
+    "Region": "us-east-1",
+    "S3BucketName": "crestline-kyc-documents-dev",
+    "SesSenderEmail": "notifications@crestlinebank.example.com",
+    "BedrockModelId": "amazon.nova-lite-v1:0",
+    "UseLocalStorageFallback": true,
+    "UseLocalNotificationFallback": true,
+    "UseLocalAiFallback": true
+  }
+}
+```
+
+### 3. Apply Migrations & Run the API
 
 ```bash
-dotnet restore
+dotnet ef database update --project Crestline.Infrastructure --startup-project Crestline.Api
 dotnet run --project Crestline.Api
 ```
 
-The API listens on `http://localhost:5021` by default and exposes `GET /api/health`.
+The API listens on `http://localhost:5021`, exposes Swagger UI at `/swagger` in Development, and reports health at `GET /api/health`.
 
-### 3. Run the Frontend
+### 4. Configure & Run the Frontend
 
 ```bash
 cd client
+cp .env.example .env.local
+# Update VITE_API_BASE_URL=http://localhost:5021 to match Crestline.Api launchSettings
 npm install
 npm run dev
 ```
 
-The Vite dev server runs on `http://localhost:5173`. Override the API base URL if needed via `VITE_API_URL` in `client/.env.local`.
+The Vite dev server runs on `http://localhost:5173`.
 
-## Build Verification
+### Seeded Development Accounts
+
+When `Seed:DefaultPassword` is set in Development (`appsettings.Development.json`), startup seeding creates these test accounts using that password:
+
+| Role | Email | Purpose |
+| --- | --- | --- |
+| `SupportAgent` | `support@crestlinebank.example.com` | Review queue and Support Desk AI workbench |
+| `Admin` | `admin@crestlinebank.example.com` | Underwriting decisions, KYC verification, and Support Desk |
+| `Customer` | `maya.patel@crestlinebank.example.com` | Sample customer linked to seeded support tickets (`SUP-2026-10001..10003`) |
+
+## Environment Variables Reference
+
+| Variable | Description |
+| --- | --- |
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string (`SSL Mode=Require` for Amazon RDS) |
+| `Database__AutoMigrate` | Set `"true"` to run `Database.MigrateAsync()` on container startup (default `"false"`) |
+| `Jwt__Issuer` | JWT issuer claim |
+| `Jwt__Audience` | JWT audience claim |
+| `Jwt__SigningKey` | Symmetric HMAC-SHA256 key (minimum 32 characters) |
+| `Cors__AllowedOrigins__0` | Allowed frontend origin (e.g., Amplify app URL) |
+| `AWS__Region` | AWS region (e.g., `us-east-1`) |
+| `AWS__S3BucketName` | Private Amazon S3 bucket for KYC documents |
+| `AWS__SesSenderEmail` | Verified Amazon SES sender address |
+| `AWS__SnsTopicArn` | Optional Amazon SNS topic ARN for application decision events |
+| `AWS__BedrockModelId` | Amazon Bedrock foundation model ID (default `amazon.nova-lite-v1:0`) |
+| `AWS__UseLocalStorageFallback` | `false` in production; `true` stores KYC files under `local-kyc-storage/` |
+| `AWS__UseLocalNotificationFallback` | `false` in production; `true` logs decision emails locally |
+| `AWS__UseLocalAiFallback` | `false` in production; `true` uses deterministic local AI fallback |
+| `VITE_API_BASE_URL` | Frontend build/runtime API base URL |
+
+## Running Tests & Builds
 
 ```bash
-dotnet build CrestlineBanking.sln
+dotnet build CrestlineBanking.sln -c Release
+dotnet test CrestlineBanking.sln
 cd client && npm run build
 ```
+
+## Deployment Overview
+
+Production deployment uses AWS App Runner for `Crestline.Api` (via [Dockerfile](Dockerfile)), Amazon RDS for PostgreSQL, Amazon S3/SES/SNS/Bedrock/Comprehend with IAM role permissions defined in [aws/iam-policy-example.json](aws/iam-policy-example.json), and AWS Amplify Hosting for `client/` via [amplify.yml](amplify.yml). See [docs/aws-deployment.md](docs/aws-deployment.md) for step-by-step instructions.

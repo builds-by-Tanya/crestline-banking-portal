@@ -192,6 +192,11 @@
 .table-card {
   padding: 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-card .data-table {
+  min-width: 680px;
 }
 
 .card-title {

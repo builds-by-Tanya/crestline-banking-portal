@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using Amazon;
 using Amazon.BedrockRuntime;
 using Amazon.Comprehend;
@@ -12,6 +13,8 @@ using Crestline.Core.Options;
 using Crestline.Infrastructure.Persistence;
 using Crestline.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -105,12 +108,53 @@ builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "Too Many Requests",
+            Detail = "Rate limit exceeded for authentication requests. Try again shortly.",
+            Instance = context.HttpContext.Request.Path
+        };
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(problem, cancellationToken);
+    };
+
+    options.AddPolicy("auth-fixed", httpContext =>
+    {
+        var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            clientIp,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
+    });
+});
+
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+var allowedOrigins = configuredOrigins is { Length: > 0 }
+    ? configuredOrigins
+    : ["http://localhost:5173", "http://127.0.0.1:5173"];
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("ViteDev", policy =>
+    options.AddPolicy("ConfiguredCors", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
+            .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
@@ -149,6 +193,8 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
@@ -161,6 +207,11 @@ try
 {
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
+    {
+        await db.Database.MigrateAsync();
+    }
 
     await DatabaseSeeder.SeedBankingProductsAsync(db);
 
@@ -176,21 +227,37 @@ try
 }
 catch (Exception ex)
 {
-    app.Logger.LogWarning(ex, "Skipped startup seeding; database is not reachable yet.");
+    app.Logger.LogWarning(ex, "Skipped startup database migration/seeding; database is not reachable yet.");
 }
 
-app.UseCors("ViteDev");
+app.UseCors("ConfiguredCors");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/api/health", () =>
-    Results.Ok(new
+app.MapGet("/api/health", async (AppDbContext dbContext, CancellationToken cancellationToken) =>
+{
+    bool dbConnected;
+    try
     {
-        status = "ok",
+        dbConnected = await dbContext.Database.CanConnectAsync(cancellationToken);
+    }
+    catch
+    {
+        dbConnected = false;
+    }
+
+    var payload = new
+    {
+        status = dbConnected ? "ok" : "degraded",
         service = "crestline-api",
+        database = dbConnected ? "connected" : "unreachable",
         timestamp = DateTimeOffset.UtcNow
-    }))
-    .WithName("GetHealth");
+    };
+
+    return Results.Json(payload, statusCode: dbConnected ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+})
+.WithName("GetHealth");
 
 app.MapControllers();
 

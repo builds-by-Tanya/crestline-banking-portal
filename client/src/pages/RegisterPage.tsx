@@ -20,7 +20,7 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
 
   if (isAuthenticated) {
-    return <Navigate to="/profile" replace />
+    return <Navigate to="/applications" replace />
   }
 
   const validate = (): string | null => {
