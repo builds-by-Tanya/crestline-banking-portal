@@ -31,6 +31,105 @@ export type EmailDeliveryStatus =
   | 'Failed'
   | 'SimulatedLocal'
 
+export type TicketCategory =
+  | 'AccountAccess'
+  | 'ApplicationStatus'
+  | 'KycVerification'
+  | 'ProductInquiry'
+  | 'BillingOrFees'
+  | 'General'
+
+export type TicketPriority = 'Low' | 'Normal' | 'High' | 'Urgent'
+
+export type TicketStatus =
+  | 'Open'
+  | 'InProgress'
+  | 'WaitingOnCustomer'
+  | 'Resolved'
+  | 'Closed'
+
+export type SentimentLabel = 'Positive' | 'Neutral' | 'Negative' | 'Mixed'
+
+export type ResponseTone = 'Standard' | 'Concise' | 'DeEscalation'
+
+export interface CreateTicketPayload {
+  subject: string
+  category: TicketCategory
+  message: string
+  productApplicationId: string | null
+}
+
+export interface TicketMessage {
+  id: string
+  senderUserId: string
+  senderName: string
+  senderRole: string
+  body: string
+  isInternalNote: boolean
+  createdAt: string
+}
+
+export interface NextBestAction {
+  title: string
+  rationale: string
+  actionType: string
+  priority: string
+}
+
+export interface TicketAiAnalysis {
+  id: string
+  summary: string
+  sentiment: SentimentLabel
+  positiveScore: number
+  negativeScore: number
+  neutralScore: number
+  mixedScore: number
+  suggestedResponse: string
+  responseTone: ResponseTone
+  nextBestActions: NextBestAction[]
+  modelProvider: string
+  analyzedAt: string
+}
+
+export interface SupportTicketListItem {
+  id: string
+  ticketNumber: string
+  subject: string
+  category: TicketCategory
+  priority: TicketPriority
+  status: TicketStatus
+  customerName: string
+  customerEmail: string
+  productApplicationId: string | null
+  applicationReferenceNumber: string | null
+  latestSentiment: SentimentLabel | null
+  messageCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SupportTicketDetail {
+  id: string
+  ticketNumber: string
+  customerUserId: string
+  customerName: string
+  customerEmail: string
+  customerKycStatus: KycStatus
+  assignedAgentUserId: string | null
+  productApplicationId: string | null
+  applicationReferenceNumber: string | null
+  applicationProductName: string | null
+  applicationStatus: ApplicationStatus | null
+  subject: string
+  category: TicketCategory
+  priority: TicketPriority
+  status: TicketStatus
+  createdAt: string
+  updatedAt: string
+  messages: TicketMessage[]
+  latestAnalysis: TicketAiAnalysis | null
+}
+
 export interface UserSummary {
   id: string
   email: string

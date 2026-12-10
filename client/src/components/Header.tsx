@@ -150,6 +150,14 @@ export function Header() {
                   <IconFileCheck size={16} stroke={1.5} />
                   <span>KYC Documents</span>
                 </NavLink>
+
+                <NavLink
+                  to="/support"
+                  className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+                >
+                  <IconHeadset size={16} stroke={1.5} />
+                  <span>Support</span>
+                </NavLink>
               </>
             )}
 
@@ -164,7 +172,7 @@ export function Header() {
                 </NavLink>
 
                 <NavLink
-                  to="/support"
+                  to="/support-desk"
                   className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                 >
                   <IconHeadset size={16} stroke={1.5} />

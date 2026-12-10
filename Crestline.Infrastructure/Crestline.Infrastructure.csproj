@@ -5,6 +5,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AWSSDK.BedrockRuntime" Version="3.7.*" />
+    <PackageReference Include="AWSSDK.Comprehend" Version="3.7.*" />
     <PackageReference Include="AWSSDK.S3" Version="3.7.*" />
     <PackageReference Include="AWSSDK.SimpleEmail" Version="3.7.*" />
     <PackageReference Include="AWSSDK.SimpleNotificationService" Version="3.7.*" />

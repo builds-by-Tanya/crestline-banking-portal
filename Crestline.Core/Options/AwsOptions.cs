@@ -11,4 +11,5 @@ public sealed class AwsOptions
     public string BedrockModelId { get; set; } = string.Empty;
     public bool UseLocalStorageFallback { get; set; }
     public bool UseLocalNotificationFallback { get; set; }
+    public bool UseLocalAiFallback { get; set; }
 }

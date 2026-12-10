@@ -11,7 +11,10 @@ import { ProfilePage } from './pages/ProfilePage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ReviewDetailPage } from './pages/ReviewDetailPage'
 import { ReviewQueuePage } from './pages/ReviewQueuePage'
+import { SupportDeskDetailPage } from './pages/SupportDeskDetailPage'
 import { SupportDeskPage } from './pages/SupportDeskPage'
+import { SupportTicketDetailPage } from './pages/SupportTicketDetailPage'
+import { SupportTicketsPage } from './pages/SupportTicketsPage'
 import './App.css'
 
 function App() {
@@ -89,7 +92,31 @@ function App() {
             path="/support"
             element={
               <ProtectedRoute>
+                <SupportTicketsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/support/:id"
+            element={
+              <ProtectedRoute>
+                <SupportTicketDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/support-desk"
+            element={
+              <ProtectedRoute>
                 <SupportDeskPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/support-desk/:id"
+            element={
+              <ProtectedRoute>
+                <SupportDeskDetailPage />
               </ProtectedRoute>
             }
           />

@@ -434,6 +434,211 @@ namespace Crestline.Infrastructure.Persistence.Migrations
                     b.ToTable("product_applications", (string)null);
                 });
 
+            modelBuilder.Entity("Crestline.Core.Entities.SupportTicket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AssignedAgentUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_agent_user_id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CustomerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_user_id");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasDefaultValue("Normal")
+                        .HasColumnName("priority");
+
+                    b.Property<Guid?>("ProductApplicationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_application_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("Open")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("subject");
+
+                    b.Property<string>("TicketNumber")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("ticket_number");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedAgentUserId");
+
+                    b.HasIndex("CustomerUserId");
+
+                    b.HasIndex("ProductApplicationId");
+
+                    b.HasIndex("TicketNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_support_tickets_ticket_number");
+
+                    b.HasIndex("Status", "Priority", "UpdatedAt")
+                        .HasDatabaseName("ix_support_tickets_status_priority_updated_at");
+
+                    b.ToTable("support_tickets", (string)null);
+                });
+
+            modelBuilder.Entity("Crestline.Core.Entities.TicketAiAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("AnalyzedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("analyzed_at");
+
+                    b.Property<string>("ModelProvider")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("model_provider");
+
+                    b.Property<string>("NextBestActionsJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("next_best_actions_json");
+
+                    b.Property<string>("ResponseTone")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("response_tone");
+
+                    b.Property<string>("Sentiment")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("sentiment");
+
+                    b.Property<decimal>("SentimentMixedScore")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)")
+                        .HasColumnName("sentiment_mixed_score");
+
+                    b.Property<decimal>("SentimentNegativeScore")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)")
+                        .HasColumnName("sentiment_negative_score");
+
+                    b.Property<decimal>("SentimentNeutralScore")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)")
+                        .HasColumnName("sentiment_neutral_score");
+
+                    b.Property<decimal>("SentimentPositiveScore")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)")
+                        .HasColumnName("sentiment_positive_score");
+
+                    b.Property<string>("SuggestedResponse")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("suggested_response");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("summary");
+
+                    b.Property<Guid>("SupportTicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("support_ticket_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupportTicketId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_ticket_ai_analyses_ticket_id");
+
+                    b.ToTable("ticket_ai_analyses", (string)null);
+                });
+
+            modelBuilder.Entity("Crestline.Core.Entities.TicketMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsInternalNote")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_internal_note");
+
+                    b.Property<string>("SenderRole")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("sender_role");
+
+                    b.Property<Guid>("SenderUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sender_user_id");
+
+                    b.Property<Guid>("SupportTicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("support_ticket_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderUserId");
+
+                    b.HasIndex("SupportTicketId", "CreatedAt")
+                        .HasDatabaseName("ix_ticket_messages_ticket_created_at");
+
+                    b.ToTable("ticket_messages", (string)null);
+                });
+
             modelBuilder.Entity("Crestline.Core.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -555,6 +760,61 @@ namespace Crestline.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Crestline.Core.Entities.SupportTicket", b =>
+                {
+                    b.HasOne("Crestline.Core.Entities.User", "AssignedAgentUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedAgentUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Crestline.Core.Entities.User", "CustomerUser")
+                        .WithMany()
+                        .HasForeignKey("CustomerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Crestline.Core.Entities.ProductApplication", "ProductApplication")
+                        .WithMany()
+                        .HasForeignKey("ProductApplicationId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("AssignedAgentUser");
+
+                    b.Navigation("CustomerUser");
+
+                    b.Navigation("ProductApplication");
+                });
+
+            modelBuilder.Entity("Crestline.Core.Entities.TicketAiAnalysis", b =>
+                {
+                    b.HasOne("Crestline.Core.Entities.SupportTicket", "SupportTicket")
+                        .WithOne("AiAnalysis")
+                        .HasForeignKey("Crestline.Core.Entities.TicketAiAnalysis", "SupportTicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SupportTicket");
+                });
+
+            modelBuilder.Entity("Crestline.Core.Entities.TicketMessage", b =>
+                {
+                    b.HasOne("Crestline.Core.Entities.User", "SenderUser")
+                        .WithMany()
+                        .HasForeignKey("SenderUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Crestline.Core.Entities.SupportTicket", "SupportTicket")
+                        .WithMany("Messages")
+                        .HasForeignKey("SupportTicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SenderUser");
+
+                    b.Navigation("SupportTicket");
+                });
+
             modelBuilder.Entity("Crestline.Core.Entities.BankingProduct", b =>
                 {
                     b.Navigation("Applications");
@@ -565,6 +825,13 @@ namespace Crestline.Infrastructure.Persistence.Migrations
                     b.Navigation("KycDocuments");
 
                     b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("Crestline.Core.Entities.SupportTicket", b =>
+                {
+                    b.Navigation("AiAnalysis");
+
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("Crestline.Core.Entities.User", b =>
