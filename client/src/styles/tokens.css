@@ -1,26 +1,45 @@
 :root {
-  --color-bg: #F7F8FA;
-  --color-surface: #FFFFFF;
-  --color-border: #E2E8F0;
-  --color-accent: #1B365D;
-  --color-accent-hover: #132845;
-  --color-text: #0F172A;
-  --color-text-muted: #475569;
+  color-scheme: dark;
 
-  --color-status-ok-bg: #ECFDF5;
-  --color-status-ok-border: #A7F3D0;
-  --color-status-ok-text: #065F46;
-  --color-status-err-bg: #FEF2F2;
-  --color-status-err-border: #FECACA;
-  --color-status-err-text: #991B1B;
-  --color-status-pending-bg: #F1F5F9;
-  --color-status-pending-border: #CBD5E1;
-  --color-status-pending-text: #334155;
+  --bg-canvas: #0A0C0B;
+  --bg-surface: #121513;
+  --bg-surface-elevated: #181C19;
+  --bg-surface-hover: #1E2420;
+  --border-subtle: #232925;
+  --border-strong: #313A34;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --accent-lime: #D4F039;
+  --accent-lime-hover: #C2DE29;
+  --accent-emerald: #1A4D3A;
+  --accent-emerald-soft: rgba(26, 77, 58, 0.25);
 
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --text-primary: #F3F5F3;
+  --text-secondary: #98A39C;
+  --text-muted: #66706A;
+  --text-on-lime: #0A0C0B;
+
+  --status-ok-text: #4ADE80;
+  --status-ok-bg: rgba(74, 222, 128, 0.12);
+  --status-ok-border: rgba(74, 222, 128, 0.25);
+
+  --status-warn-text: #FBBF24;
+  --status-warn-bg: rgba(251, 191, 36, 0.12);
+  --status-warn-border: rgba(251, 191, 36, 0.25);
+
+  --status-err-text: #F87171;
+  --status-err-bg: rgba(248, 113, 113, 0.12);
+  --status-err-border: rgba(248, 113, 113, 0.25);
+
+  --status-neutral-text: #CBD5E1;
+  --status-neutral-bg: rgba(203, 213, 225, 0.10);
+  --status-neutral-border: rgba(203, 213, 225, 0.20);
+
+  --radius-card: 14px;
+  --radius-input: 10px;
+  --radius-pill: 9999px;
+
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -30,16 +49,25 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   margin: 0;
-  background-color: var(--color-bg);
-  color: var(--color-text);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.font-display {
+  font-family: var(--font-display);
 }

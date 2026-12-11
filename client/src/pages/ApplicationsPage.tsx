@@ -4,10 +4,10 @@ import {
   IconAlertCircle,
   IconCheck,
   IconChevronRight,
-  IconFilePlus,
   IconInfoCircle,
 } from '@tabler/icons-react'
 import { Header } from '../components/Header'
+import { PillButton } from '../components/PillButton'
 import { applicationsApi, profileApi } from '../lib/api'
 import {
   ApiError,
@@ -20,6 +20,13 @@ const STATUS_LABELS: Record<ApplicationStatus, string> = {
   Submitted: 'Submitted',
   UnderReview: 'Under Review',
   Approved: 'Approved',
+  Rejected: 'Rejected',
+}
+
+const KYC_LABELS: Record<KycStatus, string> = {
+  NotSubmitted: 'Not Submitted',
+  Pending: 'Pending Review',
+  Verified: 'Verified',
   Rejected: 'Rejected',
 }
 
@@ -75,6 +82,11 @@ export function ApplicationsPage() {
     }
   }, [])
 
+  const activeCount = applications.filter(
+    (app) => app.status === 'Submitted' || app.status === 'UnderReview',
+  ).length
+  const approvedCount = applications.filter((app) => app.status === 'Approved').length
+
   return (
     <div className="app-shell">
       <Header />
@@ -88,11 +100,44 @@ export function ApplicationsPage() {
             </p>
           </div>
 
-          <Link to="/products" className="primary-button link-button">
-            <IconFilePlus size={15} stroke={1.5} />
-            <span>New application</span>
-          </Link>
+          <PillButton variant="primary" to="/products">
+            New Application
+          </PillButton>
         </div>
+
+        {!loading && !error && (
+          <div className="kpi-strip" aria-label="Application overview">
+            <div className="kpi-card">
+              <span className="kpi-label">Active Applications</span>
+              <span className="kpi-value tabular-nums">{activeCount}</span>
+              <div className="kpi-foot">
+                <span>Submitted or under review</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <span className="kpi-label">Approved Products</span>
+              <span className="kpi-value kpi-value-ok tabular-nums">{approvedCount}</span>
+              <div className="kpi-foot">
+                <span>Completed underwriting</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <span className="kpi-label">KYC Verification Status</span>
+              <div>
+                <span className={`status-badge status-${(kycStatus ?? 'NotSubmitted').toLowerCase()}`}>
+                  {KYC_LABELS[kycStatus ?? 'NotSubmitted']}
+                </span>
+              </div>
+              <div className="kpi-foot">
+                <Link to="/kyc" className="inline-link">
+                  Manage KYC vault
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
 
         {createdName && (
           <div className="alert alert-success" role="status">

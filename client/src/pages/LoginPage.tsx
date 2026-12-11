@@ -1,7 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { IconAlertCircle, IconLock } from '@tabler/icons-react'
+import {
+  IconAlertCircle,
+  IconArrowLeft,
+  IconFileCheck,
+  IconShieldLock,
+  IconTimeline,
+} from '@tabler/icons-react'
 import crestlineMark from '../assets/crestline-mark.svg'
+import { BankingCard } from '../components/BankingCardFan'
+import { PillButton } from '../components/PillButton'
 import { useAuth } from '../context/AuthContext'
 import { ApiError } from '../types/api'
 
@@ -56,61 +64,112 @@ export function LoginPage() {
   }
 
   return (
-    <div className="auth-shell">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <img src={crestlineMark} alt="Crestline Banking" className="brand-mark" />
+    <div className="auth-split-shell">
+      <aside className="auth-showcase">
+        <div className="section-header-inline">
+          <Link to="/" className="brand">
+            <img src={crestlineMark} alt="Crestline" className="brand-mark" />
+            <span>Crestline</span>
+          </Link>
+          <Link to="/" className="secondary-button link-button">
+            <IconArrowLeft size={14} stroke={1.5} />
+            <span>Overview</span>
+          </Link>
+        </div>
+
+        <div className="auth-showcase-body">
           <div>
-            <h1 className="auth-title">Sign in to Crestline</h1>
-            <p className="auth-subtitle">Retail customer portal and support workbench</p>
+            <span className="auth-showcase-eyebrow">CRESTLINE DIGITAL BANKING</span>
+            <h2 className="auth-showcase-heading">
+              Direct account onboarding and real-time review clarity.
+            </h2>
           </div>
-        </div>
 
-        {error && (
-          <div className="alert alert-error" role="alert">
-            <IconAlertCircle size={16} stroke={1.5} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form className="form-stack" onSubmit={handleSubmit} noValidate>
-          <div className="field">
-            <label htmlFor="login-email">Email address</label>
-            <input
-              id="login-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              required
+          <div className="auth-showcase-card-wrap">
+            <BankingCard
+              name="Crestline Core"
+              tierLabel="SAVINGS & CHECKING"
+              maskedNumber="4532 •••• •••• 4109"
+              rateLabel="4.15% APR"
+              variant="core"
+              className="auth-showcase-card"
             />
           </div>
 
-          <div className="field">
-            <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password"
-              required
-            />
+          <ul className="auth-facts">
+            <li className="auth-fact-item">
+              <IconShieldLock size={16} stroke={1.5} className="auth-fact-icon" />
+              <span>Encrypted JWT sessions with role-scoped API access</span>
+            </li>
+            <li className="auth-fact-item">
+              <IconFileCheck size={16} stroke={1.5} className="auth-fact-icon" />
+              <span>Private Amazon S3 KYC vault with pre-signed document links</span>
+            </li>
+            <li className="auth-fact-item">
+              <IconTimeline size={16} stroke={1.5} className="auth-fact-icon" />
+              <span>Full status audit trail and automated SES decision alerts</span>
+            </li>
+          </ul>
+        </div>
+
+        <div className="meta-timestamp">Crestline Banking Portal</div>
+      </aside>
+
+      <main className="auth-form-pane">
+        <div className="auth-card">
+          <div className="auth-brand">
+            <img src={crestlineMark} alt="Crestline Banking" className="brand-mark" />
+            <div>
+              <h1 className="auth-title">Sign in to Crestline</h1>
+              <p className="auth-subtitle">Retail customer portal and support workbench</p>
+            </div>
           </div>
 
-          <button type="submit" className="primary-button full-width" disabled={submitting}>
-            <IconLock size={15} stroke={1.5} />
-            <span>{submitting ? 'Signing in...' : 'Sign in'}</span>
-          </button>
-        </form>
+          {error && (
+            <div className="alert alert-error" role="alert">
+              <IconAlertCircle size={16} stroke={1.5} />
+              <span>{error}</span>
+            </div>
+          )}
 
-        <div className="auth-footer">
-          <span>New to Crestline Banking?</span>{' '}
-          <Link to="/register">Create a customer account</Link>
+          <form className="form-stack" onSubmit={handleSubmit} noValidate>
+            <div className="field">
+              <label htmlFor="login-email">Email address</label>
+              <input
+                id="login-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                required
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="login-password">Password</label>
+              <input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter password"
+                required
+              />
+            </div>
+
+            <PillButton type="submit" variant="primary" fullWidth disabled={submitting}>
+              {submitting ? 'Signing in...' : 'Sign in'}
+            </PillButton>
+          </form>
+
+          <div className="auth-footer">
+            <span>New to Crestline Banking?</span>{' '}
+            <Link to="/register">Create a customer account</Link>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

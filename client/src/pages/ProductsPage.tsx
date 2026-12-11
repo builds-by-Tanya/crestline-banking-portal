@@ -2,11 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   IconAlertCircle,
-  IconArrowRight,
   IconCheck,
   IconX,
 } from '@tabler/icons-react'
 import { Header } from '../components/Header'
+import { PillButton } from '../components/PillButton'
 import { applicationsApi, productsApi } from '../lib/api'
 import {
   ApiError,
@@ -191,48 +191,51 @@ export function ProductsPage() {
         )}
 
         {!loading && !loadError && products.length > 0 && (
-          <div className="product-list">
-            {products.map((product) => (
-              <article key={product.id} className="surface-card product-card">
-                <div className="product-main">
-                  <div className="product-title-row">
-                    <h2 className="product-name">{product.name}</h2>
-                    <span className="code-tag mono tabular-nums">{product.code}</span>
-                    <span className="category-tag">
-                      {CATEGORY_LABELS[product.category] ?? product.category}
-                    </span>
-                  </div>
-                  <p className="product-description">{product.description}</p>
-                  <p className="product-eligibility">{product.eligibilityNotes}</p>
-                </div>
+          <div className="product-grid">
+            {products.map((product) => {
+              const isFeatured =
+                product.category === 'CreditCard' || product.category === 'TermDeposit'
+              return (
+                <article key={product.id} className="surface-card product-bento-card">
+                  <div className={`product-accent-bar ${isFeatured ? 'featured' : ''}`} />
 
-                <div className="product-metrics">
-                  <div className="metric-block">
-                    <span className="metric-label">Interest Rate (APR)</span>
-                    <span className="metric-value tabular-nums">
-                      {product.interestRateApr.toFixed(2)}%
-                    </span>
+                  <div className="product-card-top">
+                    <div className="product-title-row">
+                      <h2 className="product-name">{product.name}</h2>
+                      <div className="product-tags">
+                        <span className="code-tag mono tabular-nums">{product.code}</span>
+                        <span className="category-tag">
+                          {CATEGORY_LABELS[product.category] ?? product.category}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="product-description">{product.description}</p>
+                    <p className="product-eligibility">{product.eligibilityNotes}</p>
                   </div>
-                  <div className="metric-block">
-                    <span className="metric-label">Min. Annual Income</span>
-                    <span className="metric-value tabular-nums">
-                      {formatUsd(product.minAnnualIncome)}
-                    </span>
-                  </div>
-                </div>
 
-                <div className="product-actions">
-                  <button
-                    type="button"
-                    className="primary-button"
-                    onClick={() => openModal(product)}
-                  >
-                    <span>Apply</span>
-                    <IconArrowRight size={15} stroke={1.5} />
-                  </button>
-                </div>
-              </article>
-            ))}
+                  <div className="product-metrics-bar">
+                    <div className="product-metrics">
+                      <div className="metric-block">
+                        <span className="metric-label">Interest Rate (APR)</span>
+                        <span className="metric-value-apr tabular-nums">
+                          {product.interestRateApr.toFixed(2)}%
+                        </span>
+                      </div>
+                      <div className="metric-block">
+                        <span className="metric-label">Min. Annual Income</span>
+                        <span className="metric-value tabular-nums">
+                          {formatUsd(product.minAnnualIncome)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <PillButton variant="primary" onClick={() => openModal(product)}>
+                      Apply Now
+                    </PillButton>
+                  </div>
+                </article>
+              )
+            })}
           </div>
         )}
       </main>
