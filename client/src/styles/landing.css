@@ -5,6 +5,7 @@
   color: var(--text-primary);
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 .landing-container {
