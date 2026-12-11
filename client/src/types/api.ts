@@ -157,6 +157,7 @@ export interface RegisterPayload {
 export interface LoginPayload {
   email: string
   password: string
+  requireStaffDomain?: boolean
 }
 
 export interface CustomerProfile {

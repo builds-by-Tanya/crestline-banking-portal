@@ -11,6 +11,7 @@ import crestlineMark from '../assets/crestline-mark.svg'
 import { BankingCard } from '../components/BankingCardFan'
 import { PillButton } from '../components/PillButton'
 import { useAuth } from '../context/AuthContext'
+import { validateStaffEmail } from '../lib/emailPolicy'
 import { ApiError } from '../types/api'
 
 export function AdminLoginPage() {
@@ -19,6 +20,7 @@ export function AdminLoginPage() {
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [emailError, setEmailError] = useState('')
   const [error, setError] = useState('')
   const [customerBlocked, setCustomerBlocked] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -32,14 +34,26 @@ export function AdminLoginPage() {
     }
   }
 
+  const handleEmailChange = (value: string) => {
+    setEmail(value)
+    if (value.includes('@')) {
+      setEmailError(validateStaffEmail(value) ?? '')
+    } else {
+      setEmailError('')
+    }
+  }
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     setError('')
+    setEmailError('')
     setCustomerBlocked(false)
 
     const normalizedEmail = email.trim()
-    if (!normalizedEmail || !normalizedEmail.includes('@')) {
-      setError('Enter a valid staff email address.')
+    const staffEmailErr = validateStaffEmail(normalizedEmail)
+    if (staffEmailErr) {
+      setEmailError(staffEmailErr)
+      setError(staffEmailErr)
       return
     }
     if (!password) {
@@ -49,7 +63,11 @@ export function AdminLoginPage() {
 
     setSubmitting(true)
     try {
-      const signedIn = await login({ email: normalizedEmail, password })
+      const signedIn = await login({
+        email: normalizedEmail,
+        password,
+        requireStaffDomain: true,
+      })
       if (signedIn.role === 'Admin') {
         navigate('/review', { replace: true })
         return
@@ -175,16 +193,17 @@ export function AdminLoginPage() {
 
           <form className="form-stack" onSubmit={handleSubmit} noValidate>
             <div className="field">
-              <label htmlFor="staff-login-email">Staff email address</label>
+              <label htmlFor="staff-login-email">Official Staff Email</label>
               <input
                 id="staff-login-email"
                 type="email"
                 autoComplete="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="operator@crestlinebank.example.com"
+                onChange={(e) => handleEmailChange(e.target.value)}
+                placeholder="name@crestlinebank.in"
                 required
               />
+              {emailError && <span className="field-error">{emailError}</span>}
             </div>
 
             <div className="field">
