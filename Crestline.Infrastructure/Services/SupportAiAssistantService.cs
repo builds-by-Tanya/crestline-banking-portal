@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Amazon.Runtime;
 using Crestline.Core.DTOs.Support;
 using Crestline.Core.Entities;
 using Crestline.Core.Enums;
@@ -6,13 +7,17 @@ using Crestline.Core.Exceptions;
 using Crestline.Core.Interfaces;
 using Crestline.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Crestline.Infrastructure.Services;
 
 public sealed class SupportAiAssistantService(
     AppDbContext dbContext,
     ISentimentAnalyzer sentimentAnalyzer,
-    ITicketReasoningClient reasoningClient) : ISupportAiAssistantService
+    ITicketReasoningClient reasoningClient,
+    LocalSupportAiFallbackService? devFallback = null,
+    bool allowDevCredentialFallback = false,
+    ILogger<SupportAiAssistantService>? logger = null) : ISupportAiAssistantService
 {
     public async Task<TicketAiAnalysisDto> AnalyzeTicketAsync(
         Guid ticketId,
@@ -21,10 +26,10 @@ public sealed class SupportAiAssistantService(
     {
         var ticket = await LoadTicketWithContextAsync(ticketId, cancellationToken);
         var customerText = BuildCustomerMessagesText(ticket);
-        var sentiment = await sentimentAnalyzer.AnalyzeAsync(customerText, cancellationToken);
+        var sentiment = await AnalyzeSentimentWithDevFallbackAsync(customerText, cancellationToken);
 
         var reasoningInput = BuildReasoningInput(ticket, sentiment.Label, tone);
-        var reasoning = await reasoningClient.GenerateAsync(reasoningInput, cancellationToken);
+        var reasoning = await GenerateReasoningWithDevFallbackAsync(reasoningInput, cancellationToken);
 
         var now = DateTime.UtcNow;
         var actionsJson = JsonSerializer.Serialize(reasoning.NextBestActions);
@@ -80,7 +85,7 @@ public sealed class SupportAiAssistantService(
         }
 
         var reasoningInput = BuildReasoningInput(ticket, ticket.AiAnalysis.Sentiment, tone);
-        var reasoning = await reasoningClient.GenerateAsync(reasoningInput, cancellationToken);
+        var reasoning = await GenerateReasoningWithDevFallbackAsync(reasoningInput, cancellationToken);
 
         ticket.AiAnalysis.SuggestedResponse = reasoning.SuggestedResponse;
         ticket.AiAnalysis.ResponseTone = tone.ToString();
@@ -151,5 +156,39 @@ public sealed class SupportAiAssistantService(
             tone,
             messages,
             ticket.ProductApplication?.RequestedAmount);
+    }
+
+    private async Task<SentimentResult> AnalyzeSentimentWithDevFallbackAsync(
+        string customerText,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await sentimentAnalyzer.AnalyzeAsync(customerText, cancellationToken);
+        }
+        catch (AmazonClientException ex) when (allowDevCredentialFallback && devFallback is not null)
+        {
+            logger?.LogWarning(
+                ex,
+                "Amazon Comprehend credentials unavailable in Development; falling back to LocalSupportAiFallbackService.");
+            return await devFallback.AnalyzeAsync(customerText, cancellationToken);
+        }
+    }
+
+    private async Task<TicketReasoningOutput> GenerateReasoningWithDevFallbackAsync(
+        TicketReasoningInput input,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await reasoningClient.GenerateAsync(input, cancellationToken);
+        }
+        catch (AmazonClientException ex) when (allowDevCredentialFallback && devFallback is not null)
+        {
+            logger?.LogWarning(
+                ex,
+                "Amazon Bedrock credentials unavailable in Development; falling back to LocalSupportAiFallbackService.");
+            return await devFallback.GenerateAsync(input, cancellationToken);
+        }
     }
 }

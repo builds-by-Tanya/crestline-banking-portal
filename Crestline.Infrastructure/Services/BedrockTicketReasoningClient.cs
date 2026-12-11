@@ -39,7 +39,7 @@ public sealed class BedrockTicketReasoningClient(
             "1) summary: 2-3 crisp, factual sentences summarizing the customer's issue and current status. " +
             "2) suggestedResponse: polite, grounded retail banking reply matching the requested tone (Standard, Concise, or DeEscalation). Never fabricate account balances, dates, or guaranteed approvals. " +
             "3) Currency: Use Indian Rupees (INR / ₹) with Indian numbering (for example ₹2,50,000 or ₹50,000) exclusively for all monetary figures, income thresholds, and loan/deposit amounts; never reference USD or $. " +
-            "4) nextBestActions: 2-4 concrete operational steps with actionType from [ReviewApplication, VerifyKyc, RequestDocument, EscalateUnderwriting, SendStatusUpdate] and priority from [High, Medium, Low].";
+            "4) nextBestActions: 2-4 concrete operational steps with actionType from [ReviewApplication, VerifyKyc, RequestDocument, EscalatePriority, UpdateStatus, SendFollowUp] and priority from [High, Medium, Low].";
 
         var messagesText = string.Join(
             "\n",

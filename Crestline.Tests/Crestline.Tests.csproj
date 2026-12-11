@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Crestline.Api\Crestline.Api.csproj" />
     <ProjectReference Include="..\Crestline.Core\Crestline.Core.csproj" />
     <ProjectReference Include="..\Crestline.Infrastructure\Crestline.Infrastructure.csproj" />
   </ItemGroup>

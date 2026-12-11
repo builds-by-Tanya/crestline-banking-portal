@@ -45,7 +45,14 @@ builder.Services.AddScoped<IKycService, KycService>();
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ISupportTicketService, SupportTicketService>();
-builder.Services.AddScoped<ISupportAiAssistantService, SupportAiAssistantService>();
+builder.Services.AddSingleton<LocalSupportAiFallbackService>();
+builder.Services.AddScoped<ISupportAiAssistantService>(sp => new SupportAiAssistantService(
+    sp.GetRequiredService<AppDbContext>(),
+    sp.GetRequiredService<ISentimentAnalyzer>(),
+    sp.GetRequiredService<ITicketReasoningClient>(),
+    sp.GetRequiredService<LocalSupportAiFallbackService>(),
+    builder.Environment.IsDevelopment(),
+    sp.GetRequiredService<ILogger<SupportAiAssistantService>>()));
 
 var awsOptions = builder.Configuration.GetSection(AwsOptions.SectionName).Get<AwsOptions>() ?? new AwsOptions();
 var awsRegion = RegionEndpoint.GetBySystemName(
@@ -75,7 +82,6 @@ else
 
 if (awsOptions.UseLocalAiFallback)
 {
-    builder.Services.AddSingleton<LocalSupportAiFallbackService>();
     builder.Services.AddSingleton<ISentimentAnalyzer>(sp => sp.GetRequiredService<LocalSupportAiFallbackService>());
     builder.Services.AddSingleton<ITicketReasoningClient>(sp => sp.GetRequiredService<LocalSupportAiFallbackService>());
 }
