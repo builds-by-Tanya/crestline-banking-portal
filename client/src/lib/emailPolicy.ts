@@ -1,43 +1,33 @@
 export const STAFF_ALLOWED_DOMAIN = 'crestlinebank.in'
 
-export const BLOCKED_FREE_AND_DISPOSABLE_DOMAINS: readonly string[] = [
-  'gmail.com',
-  'googlemail.com',
-  'yahoo.com',
-  'yahoo.in',
-  'yahoo.co.in',
-  'outlook.com',
-  'hotmail.com',
-  'hotmail.co.in',
-  'live.com',
-  'live.in',
-  'msn.com',
-  'icloud.com',
-  'me.com',
-  'mac.com',
-  'aol.com',
-  'rediffmail.com',
-  'proton.me',
-  'protonmail.com',
-  'zoho.com',
-  'zohomail.in',
-  'gmx.com',
-  'yandex.com',
-  'mail.com',
-  'fastmail.com',
+export const BLOCKED_DISPOSABLE_AND_FAKE_DOMAINS: readonly string[] = [
+  'example.com',
+  'example.org',
+  'example.net',
+  'test.com',
+  'test.in',
+  'fake.com',
+  'invalid.com',
+  'localhost',
+  'domain.com',
   'mailinator.com',
   'yopmail.com',
   'tempmail.com',
+  'temp-mail.org',
   '10minutemail.com',
   'guerrillamail.com',
+  'guerrillamailblock.com',
   'sharklasers.com',
   'trashmail.com',
   'dispostable.com',
   'fakeinbox.com',
+  'getnada.com',
+  'throwawaymail.com',
+  'mohmal.com',
 ]
 
 export const CUSTOMER_EMAIL_POLICY_ERROR =
-  'Personal or disposable email addresses are not permitted. Please use your official work or organization email.'
+  'Disposable, temporary, or placeholder email addresses are not allowed. Please use a valid personal or official email.'
 
 export const STAFF_EMAIL_POLICY_ERROR =
   'Staff portal access requires an official @crestlinebank.in email address.'
@@ -70,10 +60,10 @@ function extractDomain(rawEmail: string): string | null {
 export function validateOfficialCustomerEmail(rawEmail: string): string | null {
   const domain = extractDomain(rawEmail)
   if (!domain) {
-    return 'Enter a valid official email address.'
+    return 'Enter a valid personal or official email address.'
   }
 
-  const isBlocked = BLOCKED_FREE_AND_DISPOSABLE_DOMAINS.some(
+  const isBlocked = BLOCKED_DISPOSABLE_AND_FAKE_DOMAINS.some(
     (blocked) => domain === blocked || domain.endsWith(`.${blocked}`),
   )
 
