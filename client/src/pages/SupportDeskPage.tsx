@@ -4,6 +4,7 @@ import { IconAlertCircle, IconSearch } from '@tabler/icons-react'
 import { Header } from '../components/Header'
 import { useAuth } from '../context/AuthContext'
 import { supportDeskApi } from '../lib/api'
+import { formatIndianShortDateTime } from '../lib/formatters'
 import {
   ApiError,
   type SentimentLabel,
@@ -28,14 +29,7 @@ const STATUS_LABELS: Record<TicketStatus, string> = {
 }
 
 function formatDateTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString(undefined, {
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatIndianShortDateTime(iso)
 }
 
 export function SupportDeskPage() {

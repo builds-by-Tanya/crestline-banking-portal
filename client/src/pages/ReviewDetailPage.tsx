@@ -13,6 +13,11 @@ import { useAuth } from '../context/AuthContext'
 import { kycApi, reviewApi } from '../lib/api'
 import { formatINR } from '../lib/currency'
 import {
+  formatIndianDate,
+  formatIndianDateTime,
+  formatIndianPhone,
+} from '../lib/formatters'
+import {
   ApiError,
   type ApplicationStatus,
   type EmailDeliveryStatus,
@@ -39,15 +44,7 @@ function formatAmount(amount: number | null): string {
 }
 
 function formatDateTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatIndianDateTime(iso)
 }
 
 export function ReviewDetailPage() {
@@ -236,20 +233,24 @@ export function ReviewDetailPage() {
                       </td>
                     </tr>
                     <tr>
-                      <th>Email / Phone</th>
+                      <th>Email / Mobile</th>
                       <td className="tabular-nums">
-                        {profile.email} &middot; {profile.phoneNumber}
+                        {profile.email} &middot; {formatIndianPhone(profile.phoneNumber)}
                       </td>
                     </tr>
                     <tr>
                       <th>Date of Birth</th>
-                      <td className="tabular-nums">{profile.dateOfBirth ?? 'Not provided'}</td>
+                      <td className="tabular-nums">
+                        {profile.dateOfBirth
+                          ? formatIndianDate(profile.dateOfBirth)
+                          : 'Not provided'}
+                      </td>
                     </tr>
                     <tr>
-                      <th>Address</th>
+                      <th>Address &amp; PIN</th>
                       <td>
                         {profile.addressLine1
-                          ? `${profile.addressLine1}, ${profile.city}, ${profile.state} ${profile.postalCode}`
+                          ? `${profile.addressLine1}, ${profile.city}, ${profile.state} - ${profile.postalCode}`
                           : 'Not provided'}
                       </td>
                     </tr>

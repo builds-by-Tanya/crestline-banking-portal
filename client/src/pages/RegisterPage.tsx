@@ -11,6 +11,7 @@ import crestlineMark from '../assets/crestline-mark.svg'
 import { BankingCard } from '../components/BankingCardFan'
 import { PillButton } from '../components/PillButton'
 import { useAuth } from '../context/AuthContext'
+import { isValidIndianMobile, toNormalizedIndianMobile } from '../lib/formatters'
 import { ApiError } from '../types/api'
 
 export function RegisterPage() {
@@ -38,8 +39,8 @@ export function RegisterPage() {
     if (!email.trim() || !email.includes('@')) {
       return 'Enter a valid email address.'
     }
-    if (!phoneNumber.trim() || phoneNumber.replace(/\D/g, '').length < 10) {
-      return 'Enter a valid phone number (at least 10 digits).'
+    if (!isValidIndianMobile(phoneNumber)) {
+      return 'Enter a valid 10-digit Indian mobile number starting with 6-9 (e.g., 98765 43210).'
     }
     if (
       password.length < 8 ||
@@ -72,7 +73,7 @@ export function RegisterPage() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
-        phoneNumber: phoneNumber.trim(),
+        phoneNumber: toNormalizedIndianMobile(phoneNumber),
         password,
       })
       navigate('/profile', { replace: true })
@@ -201,17 +202,22 @@ export function RegisterPage() {
             </div>
 
             <div className="field">
-              <label htmlFor="reg-phone">Phone number</label>
-              <input
-                id="reg-phone"
-                type="tel"
-                autoComplete="tel"
-                className="tabular-nums"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="+91 98765 43210"
-                required
-              />
+              <label htmlFor="reg-phone">Mobile number</label>
+              <div className="input-prefix-wrap phone-prefix">
+                <span className="input-prefix-symbol tabular-nums" aria-hidden="true">
+                  +91
+                </span>
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  autoComplete="tel-national"
+                  className="tabular-nums"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="98765 43210"
+                  required
+                />
+              </div>
               {fieldErrors.PhoneNumber?.[0] && (
                 <span className="field-error">{fieldErrors.PhoneNumber[0]}</span>
               )}

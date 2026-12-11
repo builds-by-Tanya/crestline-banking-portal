@@ -413,7 +413,7 @@ export function LandingPage() {
             <Link to="/products">Products</Link>
             <Link to="/login">Customer Login</Link>
             <Link to="/register">Create Account</Link>
-            <Link to="/support-desk">Support Desk</Link>
+            <Link to="/admin/login">Staff Portal</Link>
           </div>
 
           <div className="api-health-pill tabular-nums" title="Live backend health status">

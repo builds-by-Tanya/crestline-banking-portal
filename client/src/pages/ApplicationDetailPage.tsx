@@ -11,6 +11,7 @@ import {
 import { Header } from '../components/Header'
 import { applicationsApi } from '../lib/api'
 import { formatINR } from '../lib/currency'
+import { formatIndianDateTime } from '../lib/formatters'
 import {
   ApiError,
   type ApplicationStatus,
@@ -30,15 +31,7 @@ function formatAmount(amount: number | null): string {
 }
 
 function formatDateTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatIndianDateTime(iso)
 }
 
 export function ApplicationDetailPage() {
