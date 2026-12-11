@@ -5,7 +5,7 @@ Full-stack retail banking customer portal and internal support workbench built w
 ## Capabilities
 
 ### Customer Portal
-- Registration, sign-in, and JWT Bearer session management with strict **Official Email Policy** (personal/disposable webmail blocked)
+- Registration, sign-in, and JWT Bearer session management with email verification policy (valid personal & corporate emails allowed; disposable/placeholder/unresolvable domains blocked)
 - Customer profile management with server-side validation (age 18+, Indian `+91` 10-digit mobile format, 6-digit PIN code, INR income)
 - Retail banking product catalog (`SavingsAccount`, `CheckingAccount`, `CreditCard`, `PersonalLoan`, `TermDeposit`) in INR (`₹`)
 - Product application intake and chronological status tracking (`Submitted` -> `UnderReview` -> `Approved` / `Rejected`)
@@ -118,9 +118,9 @@ When `Seed:DefaultPassword` is set in Development (`Crestline.Api/appsettings.De
 | `SupportAgent` | `support@crestlinebank.in` | `CrestlineDev!2026` | Review queue and Support Desk AI workbench (`/support-desk`) |
 | `Customer` | `rohan.verma@meridianlogistics.in` | `CrestlineDev!2026` | Sample customer linked to seeded support tickets (`SUP-2026-10001..10003`) |
 
-### Official Email Policy (`Auth:EmailPolicy`)
+### Email Validation Policy (`Auth:EmailPolicy`)
 
-- **Customer Portal (`/register`):** Blocks personal webmail and disposable domains configured under `Auth:EmailPolicy:BlockedFreeAndDisposableDomains` (including subdomains). When `Auth:EmailPolicy:CustomerAllowedDomains` is populated, only explicitly listed domains are accepted.
+- **Customer Portal (`/register`):** Accepts valid personal (Gmail, Outlook, Yahoo, iCloud, Proton, etc.) and corporate email addresses. Rejects disposable/temporary and placeholder domains listed under `Auth:EmailPolicy:BlockedDisposableAndFakeDomains` (including subdomains), and verifies domain DNS resolution when `Auth:EmailPolicy:VerifyDomainDns` is `true` so non-existent/random domains fail immediately. When `Auth:EmailPolicy:CustomerAllowedDomains` is populated, only explicitly listed domains are accepted.
 - **Staff Portal (`/admin/login`):** Strictly requires an official `@crestlinebank.in` email (`Auth:EmailPolicy:StaffAllowedDomains`) for `Admin` and `SupportAgent` accounts.
 
 ## Environment Variables Reference

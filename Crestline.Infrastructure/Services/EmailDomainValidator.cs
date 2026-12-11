@@ -5,32 +5,48 @@ using Microsoft.Extensions.Options;
 
 namespace Crestline.Infrastructure.Services;
 
-public sealed class EmailDomainValidator(IOptions<EmailPolicyOptions> options) : IEmailDomainValidator
+public sealed class EmailDomainValidator(
+    IOptions<EmailPolicyOptions> options,
+    IDomainDnsChecker dnsChecker) : IEmailDomainValidator
 {
-    public const string CustomerEmailPolicyError =
-        "Personal or disposable email addresses are not permitted. Please use your official work or organization email.";
+    public const string DisposableOrFakeDomainError =
+        "Disposable, temporary, or placeholder email addresses are not allowed. Please use a valid personal or official email.";
+
+    public const string UnverifiedDomainError =
+        "This email domain could not be verified. Please enter a valid personal or official email address.";
 
     public const string StaffEmailPolicyError =
         "Staff portal access requires an official @crestlinebank.in email address.";
 
     private readonly EmailPolicyOptions _options = options.Value;
 
-    public EmailValidationResult ValidateCustomerEmail(string? email)
+    public async Task<EmailValidationResult> ValidateCustomerEmailAsync(
+        string? email,
+        CancellationToken cancellationToken = default)
     {
         if (!TryNormalizeAndExtractDomain(email, out var normalizedEmail, out var domain))
         {
-            return new EmailValidationResult(false, normalizedEmail, "Enter a valid official email address.");
+            return new EmailValidationResult(false, normalizedEmail, "Enter a valid personal or official email address.");
         }
 
         if (IsBlockedDomain(domain))
         {
-            return new EmailValidationResult(false, normalizedEmail, CustomerEmailPolicyError);
+            return new EmailValidationResult(false, normalizedEmail, DisposableOrFakeDomainError);
         }
 
         var allowedCustomers = NormalizeDomainList(_options.CustomerAllowedDomains);
         if (allowedCustomers.Count > 0 && !MatchesAnyDomain(domain, allowedCustomers))
         {
-            return new EmailValidationResult(false, normalizedEmail, CustomerEmailPolicyError);
+            return new EmailValidationResult(false, normalizedEmail, DisposableOrFakeDomainError);
+        }
+
+        if (_options.VerifyDomainDns)
+        {
+            var resolves = await dnsChecker.DomainResolvesAsync(domain, cancellationToken);
+            if (!resolves)
+            {
+                return new EmailValidationResult(false, normalizedEmail, UnverifiedDomainError);
+            }
         }
 
         return new EmailValidationResult(true, normalizedEmail, null);
@@ -59,7 +75,7 @@ public sealed class EmailDomainValidator(IOptions<EmailPolicyOptions> options) :
 
     private bool IsBlockedDomain(string domain)
     {
-        var blocked = NormalizeDomainList(_options.BlockedFreeAndDisposableDomains);
+        var blocked = NormalizeDomainList(_options.BlockedDisposableAndFakeDomains);
         return MatchesAnyDomain(domain, blocked);
     }
 

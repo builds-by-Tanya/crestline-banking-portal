@@ -8,14 +8,15 @@ public sealed class EmailPolicyOptions
 
     public string[] CustomerAllowedDomains { get; set; } = [];
 
-    public string[] BlockedFreeAndDisposableDomains { get; set; } =
+    public bool VerifyDomainDns { get; set; } = true;
+
+    public string[] BlockedDisposableAndFakeDomains { get; set; } =
     [
-        "gmail.com", "googlemail.com", "yahoo.com", "yahoo.in", "yahoo.co.in",
-        "outlook.com", "hotmail.com", "hotmail.co.in", "live.com", "live.in", "msn.com",
-        "icloud.com", "me.com", "mac.com", "aol.com", "rediffmail.com",
-        "proton.me", "protonmail.com", "zoho.com", "zohomail.in", "gmx.com",
-        "yandex.com", "mail.com", "fastmail.com",
-        "mailinator.com", "yopmail.com", "tempmail.com", "10minutemail.com",
-        "guerrillamail.com", "sharklasers.com", "trashmail.com", "dispostable.com", "fakeinbox.com"
+        "example.com", "example.org", "example.net", "test.com", "test.in",
+        "fake.com", "invalid.com", "localhost", "domain.com",
+        "mailinator.com", "yopmail.com", "tempmail.com", "temp-mail.org",
+        "10minutemail.com", "guerrillamail.com", "guerrillamailblock.com",
+        "sharklasers.com", "trashmail.com", "dispostable.com",
+        "fakeinbox.com", "getnada.com", "throwawaymail.com", "mohmal.com"
     ];
 }

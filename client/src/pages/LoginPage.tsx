@@ -141,7 +141,7 @@ export function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@company.in"
+                placeholder="rohan.verma@gmail.com or name@company.in"
                 required
               />
             </div>

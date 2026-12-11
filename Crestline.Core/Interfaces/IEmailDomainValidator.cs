@@ -8,6 +8,9 @@ public sealed record EmailValidationResult(
 
 public interface IEmailDomainValidator
 {
-    EmailValidationResult ValidateCustomerEmail(string? email);
+    Task<EmailValidationResult> ValidateCustomerEmailAsync(
+        string? email,
+        CancellationToken cancellationToken = default);
+
     EmailValidationResult ValidateStaffEmail(string? email);
 }

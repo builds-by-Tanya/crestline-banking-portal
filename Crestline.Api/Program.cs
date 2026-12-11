@@ -34,6 +34,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
+builder.Services.AddSingleton<IDomainDnsChecker, DnsDomainChecker>();
 builder.Services.AddSingleton<IEmailDomainValidator, EmailDomainValidator>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();

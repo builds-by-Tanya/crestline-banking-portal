@@ -193,7 +193,7 @@ export function RegisterPage() {
             </div>
 
             <div className="field">
-              <label htmlFor="reg-email">Official Work Email</label>
+              <label htmlFor="reg-email">Email Address</label>
               <input
                 id="reg-email"
                 type="email"
@@ -201,12 +201,12 @@ export function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onBlur={() => setEmailTouched(true)}
-                placeholder="name@company.in"
+                placeholder="name@gmail.com or name@company.in"
                 required
               />
               <span className="field-hint">
-                Use your official company or institutional email. Personal webmail (Gmail, Yahoo,
-                Outlook) is not accepted.
+                Use a valid personal or official email address. Disposable or temporary emails are
+                not accepted.
               </span>
               {(fieldErrors.Email?.[0] || clientEmailError) && (
                 <span className="field-error">{fieldErrors.Email?.[0] ?? clientEmailError}</span>
