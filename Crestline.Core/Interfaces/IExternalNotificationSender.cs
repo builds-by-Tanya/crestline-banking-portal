@@ -8,7 +8,8 @@ public sealed record DecisionEmailPayload(
     string ReferenceNumber,
     string ProductName,
     ApplicationStatus Decision,
-    string? DecisionNotes
+    string? DecisionNotes,
+    decimal? RequestedAmount = null
 );
 
 public interface IExternalNotificationSender

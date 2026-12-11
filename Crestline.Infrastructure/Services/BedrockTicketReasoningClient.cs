@@ -3,6 +3,7 @@ using Amazon.BedrockRuntime;
 using Amazon.BedrockRuntime.Model;
 using Crestline.Core.DTOs.Support;
 using Crestline.Core.Enums;
+using Crestline.Core.Formatting;
 using Crestline.Core.Interfaces;
 using Crestline.Core.Options;
 using Microsoft.Extensions.Logging;
@@ -31,21 +32,26 @@ public sealed class BedrockTicketReasoningClient(
             : _options.BedrockModelId;
 
         var systemPrompt =
-            "You are an internal support operations assistant for Crestline Banking, a regulated retail bank. " +
+            "You are an internal support operations assistant for Crestline Banking, a regulated retail bank operating in India. " +
             "Return ONLY a single valid JSON object with no markdown commentary outside the JSON. " +
             "Schema: {\"summary\": string, \"suggestedResponse\": string, \"nextBestActions\": [{\"title\": string, \"rationale\": string, \"actionType\": string, \"priority\": string}]}. " +
             "Rules: " +
             "1) summary: 2-3 crisp, factual sentences summarizing the customer's issue and current status. " +
             "2) suggestedResponse: polite, grounded retail banking reply matching the requested tone (Standard, Concise, or DeEscalation). Never fabricate account balances, dates, or guaranteed approvals. " +
-            "3) nextBestActions: 2-4 concrete operational steps with actionType from [ReviewApplication, VerifyKyc, RequestDocument, EscalateUnderwriting, SendStatusUpdate] and priority from [High, Medium, Low].";
+            "3) Currency: Use Indian Rupees (INR / ₹) with Indian numbering (for example ₹2,50,000 or ₹50,000) exclusively for all monetary figures, income thresholds, and loan/deposit amounts; never reference USD or $. " +
+            "4) nextBestActions: 2-4 concrete operational steps with actionType from [ReviewApplication, VerifyKyc, RequestDocument, EscalateUnderwriting, SendStatusUpdate] and priority from [High, Medium, Low].";
 
         var messagesText = string.Join(
             "\n",
             input.Messages.Select(m => $"[{m.CreatedAt:yyyy-MM-dd HH:mm} UTC] {m.SenderRole}: {m.Body}"));
 
+        var amountClause = input.ApplicationRequestedAmount.HasValue
+            ? $", Requested Amount: {InrFormatter.Format(input.ApplicationRequestedAmount.Value)}"
+            : string.Empty;
+
         var appContext = string.IsNullOrWhiteSpace(input.ApplicationReferenceNumber)
             ? "Linked Application: None"
-            : $"Linked Application: {input.ApplicationReferenceNumber} ({input.ApplicationProductName}, Status: {input.ApplicationStatus})";
+            : $"Linked Application: {input.ApplicationReferenceNumber} ({input.ApplicationProductName}{amountClause}, Status: {input.ApplicationStatus})";
 
         var userPrompt =
             $"Ticket Number: {input.TicketNumber}\n" +

@@ -5,6 +5,7 @@ using Crestline.Core.DTOs.Review;
 using Crestline.Core.Entities;
 using Crestline.Core.Enums;
 using Crestline.Core.Exceptions;
+using Crestline.Core.Formatting;
 using Crestline.Core.Interfaces;
 using Crestline.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -221,7 +222,8 @@ public sealed class ApplicationReviewService(
                         app.ReferenceNumber,
                         app.BankingProduct.Name,
                         targetStatus,
-                        notes),
+                        notes,
+                        app.RequestedAmount),
                     cancellationToken);
             }
             catch
@@ -349,21 +351,24 @@ public sealed class ApplicationReviewService(
         ApplicationStatus status,
         string? notes)
     {
+        var amountPart = app.RequestedAmount.HasValue
+            ? $" ({InrFormatter.Format(app.RequestedAmount.Value)})"
+            : string.Empty;
         var noteText = string.IsNullOrWhiteSpace(notes) ? string.Empty : $" Notes: {notes}";
         return status switch
         {
             ApplicationStatus.UnderReview => (
                 NotificationType.ApplicationUnderReview,
                 $"Application {app.ReferenceNumber} under review",
-                $"Your application for {app.BankingProduct.Name} is now under review.{noteText}"),
+                $"Your application for {app.BankingProduct.Name}{amountPart} is now under review.{noteText}"),
             ApplicationStatus.Approved => (
                 NotificationType.ApplicationApproved,
                 $"Application {app.ReferenceNumber} approved",
-                $"Your application for {app.BankingProduct.Name} has been approved.{noteText}"),
+                $"Your application for {app.BankingProduct.Name}{amountPart} has been approved.{noteText}"),
             ApplicationStatus.Rejected => (
                 NotificationType.ApplicationRejected,
                 $"Application {app.ReferenceNumber} declined",
-                $"Your application for {app.BankingProduct.Name} was declined.{noteText}"),
+                $"Your application for {app.BankingProduct.Name}{amountPart} was declined.{noteText}"),
             _ => (
                 NotificationType.ApplicationSubmitted,
                 $"Application {app.ReferenceNumber} updated",

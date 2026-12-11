@@ -45,10 +45,10 @@ public static class DatabaseSeeder
                 Code = "SAV-CORE",
                 Name = "Core Savings Account",
                 Category = ProductCategory.SavingsAccount,
-                Description = "FDIC-insured high-yield retail savings account with no monthly maintenance fee.",
+                Description = "DICGC-insured high-yield retail savings account with zero monthly maintenance fee.",
                 InterestRateApr = 4.15m,
                 MinAnnualIncome = 0m,
-                EligibilityNotes = "Open to verified retail customers aged 18 and older with no minimum balance.",
+                EligibilityNotes = "Open to verified retail customers aged 18 and older with zero minimum balance.",
                 RequiresRequestedAmount = false,
                 IsActive = true
             },
@@ -58,10 +58,10 @@ public static class DatabaseSeeder
                 Code = "CHK-STD",
                 Name = "Everyday Checking Account",
                 Category = ProductCategory.CheckingAccount,
-                Description = "Primary transaction checking account with ACH transfers, debit access, and direct deposit.",
+                Description = "Primary transaction account with IMPS/NEFT/UPI transfers, debit card access, and salary credit.",
                 InterestRateApr = 0.25m,
-                MinAnnualIncome = 0m,
-                EligibilityNotes = "Open to verified retail customers aged 18 and older.",
+                MinAnnualIncome = 180000m,
+                EligibilityNotes = "Requires documented annual income of at least ₹1,80,000 and completed KYC review.",
                 RequiresRequestedAmount = false,
                 IsActive = true
             },
@@ -71,10 +71,10 @@ public static class DatabaseSeeder
                 Code = "CC-CASH",
                 Name = "Crestline Cashback Card",
                 Category = ProductCategory.CreditCard,
-                Description = "Unsecured revolving credit card earning flat cashback on everyday retail purchases.",
+                Description = "Unsecured revolving credit card earning flat cashback on everyday retail and UPI merchant spends.",
                 InterestRateApr = 18.99m,
-                MinAnnualIncome = 30000m,
-                EligibilityNotes = "Requires documented annual income of at least $30,000 and completed KYC review.",
+                MinAnnualIncome = 360000m,
+                EligibilityNotes = "Requires documented annual income of at least ₹3,60,000 and completed KYC review.",
                 RequiresRequestedAmount = true,
                 IsActive = true
             },
@@ -84,10 +84,10 @@ public static class DatabaseSeeder
                 Code = "LN-PERS",
                 Name = "Fixed-Rate Personal Loan",
                 Category = ProductCategory.PersonalLoan,
-                Description = "Unsecured installment loan with fixed monthly payments and 24 to 60 month terms.",
+                Description = "Unsecured installment loan with fixed monthly EMIs and 12 to 60 month repayment tenures.",
                 InterestRateApr = 10.49m,
-                MinAnnualIncome = 35000m,
-                EligibilityNotes = "Requires documented annual income of at least $35,000 and income verification.",
+                MinAnnualIncome = 420000m,
+                EligibilityNotes = "Requires documented annual income of at least ₹4,20,000 and income verification.",
                 RequiresRequestedAmount = true,
                 IsActive = true
             },
@@ -97,26 +97,50 @@ public static class DatabaseSeeder
                 Code = "TD-12M",
                 Name = "12-Month Fixed Deposit",
                 Category = ProductCategory.TermDeposit,
-                Description = "Guaranteed fixed-rate certificate of deposit locked for a 12-month term.",
-                InterestRateApr = 5.40m,
+                Description = "Guaranteed fixed-rate term deposit locked for a 12-month tenure with DICGC coverage.",
+                InterestRateApr = 7.10m,
                 MinAnnualIncome = 0m,
-                EligibilityNotes = "Minimum opening deposit of $1,000 from verified retail customers.",
+                EligibilityNotes = "Minimum opening deposit of ₹10,000 from verified retail customers.",
                 RequiresRequestedAmount = true,
                 IsActive = true
             }
         };
 
-        var existingCodes = await dbContext.BankingProducts
-            .AsNoTracking()
-            .Select(p => p.Code)
-            .ToListAsync(cancellationToken);
+        var existingProducts = await dbContext.BankingProducts
+            .ToDictionaryAsync(p => p.Code, StringComparer.OrdinalIgnoreCase, cancellationToken);
 
-        var codeSet = new HashSet<string>(existingCodes, StringComparer.OrdinalIgnoreCase);
-        var toInsert = catalog.Where(p => !codeSet.Contains(p.Code)).ToList();
-
-        if (toInsert.Count > 0)
+        var hasChanges = false;
+        foreach (var item in catalog)
         {
-            dbContext.BankingProducts.AddRange(toInsert);
+            if (existingProducts.TryGetValue(item.Code, out var existing))
+            {
+                if (existing.Name != item.Name ||
+                    existing.Description != item.Description ||
+                    existing.InterestRateApr != item.InterestRateApr ||
+                    existing.MinAnnualIncome != item.MinAnnualIncome ||
+                    existing.EligibilityNotes != item.EligibilityNotes ||
+                    existing.RequiresRequestedAmount != item.RequiresRequestedAmount ||
+                    existing.IsActive != item.IsActive)
+                {
+                    existing.Name = item.Name;
+                    existing.Description = item.Description;
+                    existing.InterestRateApr = item.InterestRateApr;
+                    existing.MinAnnualIncome = item.MinAnnualIncome;
+                    existing.EligibilityNotes = item.EligibilityNotes;
+                    existing.RequiresRequestedAmount = item.RequiresRequestedAmount;
+                    existing.IsActive = item.IsActive;
+                    hasChanges = true;
+                }
+            }
+            else
+            {
+                dbContext.BankingProducts.Add(item);
+                hasChanges = true;
+            }
+        }
+
+        if (hasChanges)
+        {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
     }
@@ -151,7 +175,7 @@ public static class DatabaseSeeder
                 Id = Guid.NewGuid(),
                 FirstName = firstName,
                 LastName = lastName,
-                PhoneNumber = "+10000000000",
+                PhoneNumber = "+910000000000",
                 KycStatus = KycStatus.NotSubmitted,
                 AnnualIncome = 0m,
                 UpdatedAt = now
@@ -191,19 +215,30 @@ public static class DatabaseSeeder
                     Id = Guid.NewGuid(),
                     FirstName = "Maya",
                     LastName = "Patel",
-                    PhoneNumber = "+15557778899",
+                    PhoneNumber = "+919876543210",
                     DateOfBirth = new DateOnly(1992, 8, 14),
-                    AddressLine1 = "742 Evergreen Ave",
-                    City = "Austin",
-                    State = "TX",
-                    PostalCode = "78701",
+                    AddressLine1 = "42 Residency Road, Ashok Nagar",
+                    City = "Bengaluru",
+                    State = "KA",
+                    PostalCode = "560025",
                     EmploymentStatus = "Employed Full-Time",
-                    AnnualIncome = 82000m,
+                    AnnualIncome = 1250000m,
                     KycStatus = KycStatus.Pending,
                     UpdatedAt = now
                 }
             };
             dbContext.Users.Add(customer);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        else if (customer.Profile is not null && customer.Profile.AnnualIncome == 82000m)
+        {
+            customer.Profile.PhoneNumber = "+919876543210";
+            customer.Profile.AddressLine1 = "42 Residency Road, Ashok Nagar";
+            customer.Profile.City = "Bengaluru";
+            customer.Profile.State = "KA";
+            customer.Profile.PostalCode = "560025";
+            customer.Profile.AnnualIncome = 1250000m;
+            customer.Profile.UpdatedAt = DateTimeOffset.UtcNow;
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
@@ -215,9 +250,8 @@ public static class DatabaseSeeder
         var numberSet = new HashSet<string>(existingNumbers, StringComparer.OrdinalIgnoreCase);
 
         var loanApp = await dbContext.ProductApplications
-            .AsNoTracking()
             .OrderByDescending(a => a.SubmittedAt)
-            .FirstOrDefaultAsync(a => a.UserId == customer.Id, cancellationToken);
+            .FirstOrDefaultAsync(a => a.UserId == customer.Id && a.ReferenceNumber == "CRB-2026-DEMO1", cancellationToken);
 
         if (loanApp is null)
         {
@@ -234,8 +268,8 @@ public static class DatabaseSeeder
                     ReferenceNumber = "CRB-2026-DEMO1",
                     UserId = customer.Id,
                     BankingProductId = loanProduct.Id,
-                    RequestedAmount = 12000m,
-                    Purpose = "Home electrical panel upgrade",
+                    RequestedAmount = 250000m,
+                    Purpose = "Home electrical panel and inverter upgrade",
                     Status = ApplicationStatus.UnderReview,
                     SubmittedAt = createdAppAt,
                     UpdatedAt = createdAppAt
@@ -263,6 +297,12 @@ public static class DatabaseSeeder
                 }
             }
         }
+        else if (loanApp.RequestedAmount == 12000m)
+        {
+            loanApp.RequestedAmount = 250000m;
+            loanApp.UpdatedAt = DateTime.UtcNow;
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
 
         var baseTime = DateTime.UtcNow;
         var sampleTickets = new[]
@@ -286,7 +326,7 @@ public static class DatabaseSeeder
                         Id = Guid.NewGuid(),
                         SenderUserId = customer.Id,
                         SenderRole = UserRole.Customer.ToString(),
-                        Body = "I uploaded my passport 5 business days ago and my KYC status is still Pending. Nothing has moved and I need this verified before Friday so my application does not stall. Can someone check what is holding it up?",
+                        Body = "I uploaded my passport 5 business days ago and my KYC status is still Pending. Nothing has moved and I need this verified before Friday so my ₹2,50,000 loan application does not stall. Can someone check what is holding it up?",
                         IsInternalNote = false,
                         CreatedAt = baseTime.AddHours(-18)
                     }
@@ -311,7 +351,7 @@ public static class DatabaseSeeder
                         Id = Guid.NewGuid(),
                         SenderUserId = customer.Id,
                         SenderRole = UserRole.Customer.ToString(),
-                        Body = "Hello, I submitted a Fixed-Rate Personal Loan application for home electrical work. Could you share how many business days disbursement typically takes once underwriting finishes?",
+                        Body = "Hello, I submitted a Fixed-Rate Personal Loan application for ₹2,50,000 toward home electrical work. Could you share how many business days NEFT/RTGS disbursement typically takes once underwriting finishes?",
                         IsInternalNote = false,
                         CreatedAt = baseTime.AddHours(-10)
                     }
@@ -323,7 +363,7 @@ public static class DatabaseSeeder
                 TicketNumber = "SUP-2026-10003",
                 CustomerUserId = customer.Id,
                 ProductApplicationId = null,
-                Subject = "Clarification on Core Savings Account 4.15% APR",
+                Subject = "Clarification on Core Savings Account 4.15% p.a. interest",
                 Category = TicketCategory.ProductInquiry,
                 Priority = TicketPriority.Low,
                 Status = TicketStatus.Open,
@@ -336,7 +376,7 @@ public static class DatabaseSeeder
                         Id = Guid.NewGuid(),
                         SenderUserId = customer.Id,
                         SenderRole = UserRole.Customer.ToString(),
-                        Body = "Hi team, I am considering opening a Core Savings Account. Does the 4.15% APR apply to the entire balance from day one, or is there a minimum monthly balance threshold?",
+                        Body = "Hi team, I am considering opening a Core Savings Account alongside a ₹50,000 12-Month Fixed Deposit. Does the 4.15% p.a. rate apply to the entire savings balance from day one with zero minimum balance?",
                         IsInternalNote = false,
                         CreatedAt = baseTime.AddHours(-4)
                     }

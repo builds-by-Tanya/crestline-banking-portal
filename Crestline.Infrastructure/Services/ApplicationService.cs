@@ -4,6 +4,7 @@ using Crestline.Core.DTOs.Kyc;
 using Crestline.Core.Entities;
 using Crestline.Core.Enums;
 using Crestline.Core.Exceptions;
+using Crestline.Core.Formatting;
 using Crestline.Core.Interfaces;
 using Crestline.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -50,7 +51,11 @@ public sealed class ApplicationService(AppDbContext dbContext) : IApplicationSer
         {
             if (request.RequestedAmount is null || request.RequestedAmount <= 0)
             {
-                errors["RequestedAmount"] = ["Requested amount must be greater than zero for this product."];
+                errors["RequestedAmount"] = ["Requested amount must be greater than ₹0 for this product."];
+            }
+            else if (request.RequestedAmount > 50_000_000m)
+            {
+                errors["RequestedAmount"] = ["Requested amount cannot exceed ₹5,00,00,000 for online retail applications."];
             }
             else
             {
@@ -59,7 +64,7 @@ public sealed class ApplicationService(AppDbContext dbContext) : IApplicationSer
         }
         else if (request.RequestedAmount is < 0)
         {
-            errors["RequestedAmount"] = ["Requested amount cannot be negative."];
+            errors["RequestedAmount"] = ["Requested amount (INR) cannot be negative."];
         }
 
         var purpose = string.IsNullOrWhiteSpace(request.Purpose) ? null : request.Purpose.Trim();
@@ -98,6 +103,10 @@ public sealed class ApplicationService(AppDbContext dbContext) : IApplicationSer
             ChangedAt = now
         });
 
+        var submittedAmountText = requestedAmount.HasValue
+            ? $" ({InrFormatter.Format(requestedAmount.Value)})"
+            : string.Empty;
+
         dbContext.Notifications.Add(new Notification
         {
             Id = Guid.NewGuid(),
@@ -105,7 +114,7 @@ public sealed class ApplicationService(AppDbContext dbContext) : IApplicationSer
             ProductApplicationId = application.Id,
             Type = NotificationType.ApplicationSubmitted,
             Title = $"Application {referenceNumber} submitted",
-            Message = $"Your application for {product.Name} has been received and queued for review.",
+            Message = $"Your application for {product.Name}{submittedAmountText} has been received and queued for review.",
             IsRead = false,
             EmailDeliveryStatus = EmailDeliveryStatus.NotAttempted,
             CreatedAt = now

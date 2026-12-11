@@ -1,5 +1,6 @@
 using Crestline.Core.DTOs.Support;
 using Crestline.Core.Enums;
+using Crestline.Core.Formatting;
 using Crestline.Core.Interfaces;
 
 namespace Crestline.Infrastructure.Services;
@@ -57,9 +58,13 @@ public sealed class LocalSupportAiFallbackService : ISentimentAnalyzer, ITicketR
             ? $"{latestCustomerMsg[..140].TrimEnd()}..."
             : latestCustomerMsg;
 
+        var amountNote = input.ApplicationRequestedAmount.HasValue
+            ? $" for {InrFormatter.Format(input.ApplicationRequestedAmount.Value)}"
+            : string.Empty;
+
         var appNote = string.IsNullOrWhiteSpace(input.ApplicationReferenceNumber)
             ? "No linked product application is attached."
-            : $"Linked to application {input.ApplicationReferenceNumber} ({input.ApplicationProductName}, currently {input.ApplicationStatus}).";
+            : $"Linked to application {input.ApplicationReferenceNumber} ({input.ApplicationProductName}{amountNote}, currently {input.ApplicationStatus}).";
 
         var summary =
             $"{input.CustomerName} opened {input.TicketNumber} under {input.Category} regarding \"{input.Subject}\". " +
@@ -80,33 +85,41 @@ public sealed class LocalSupportAiFallbackService : ISentimentAnalyzer, ITicketR
         var firstName = input.CustomerName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()
             ?? "Customer";
 
+        var amountSuffix = input.ApplicationRequestedAmount.HasValue
+            ? $" for {InrFormatter.Format(input.ApplicationRequestedAmount.Value)}"
+            : string.Empty;
+
         var appRef = string.IsNullOrWhiteSpace(input.ApplicationReferenceNumber)
-            ? "your account profile"
-            : $"application {input.ApplicationReferenceNumber} ({input.ApplicationProductName})";
+            ? "your Crestline INR banking inquiry"
+            : $"application {input.ApplicationReferenceNumber} ({input.ApplicationProductName}{amountSuffix})";
 
         var kycClause = input.CustomerKycStatus == "Pending"
             ? "Your uploaded verification documents are currently in our review queue, and our compliance team is inspecting them in order of receipt."
             : $"Your current KYC status is recorded as {input.CustomerKycStatus}.";
 
+        var productGuidance = string.Equals(input.Category, "ProductInquiry", StringComparison.OrdinalIgnoreCase)
+            ? "For reference, our Core Savings Account requires ₹0 minimum balance (4.15% p.a.) and our 12-Month Fixed Deposit starts at ₹10,000 (7.10% p.a.). "
+            : string.Empty;
+
         return input.Tone switch
         {
             ResponseTone.Concise =>
                 $"Hello {firstName},\n\n" +
-                $"Thank you for contacting Crestline Banking regarding {appRef}. {kycClause} " +
+                $"Thank you for contacting Crestline Banking regarding {appRef}. {kycClause} {productGuidance}" +
                 "We are reviewing your case details now and will notify you in the portal as soon as an update is recorded.\n\n" +
                 "Regards,\nCrestline Support",
 
             ResponseTone.DeEscalation =>
                 $"Hello {firstName},\n\n" +
                 $"Thank you for bringing this to our attention, and we apologize for the delay and inconvenience regarding {appRef}. " +
-                $"{kycClause} I have prioritized a review of your case so we can confirm whether any additional documentation is needed or move your review forward promptly. " +
+                $"{kycClause} {productGuidance}I have prioritized a review of your case so we can confirm whether any additional documentation is needed or move your review forward promptly. " +
                 "We will follow up directly as soon as the review step is complete.\n\n" +
                 "Sincerely,\nCrestline Support",
 
             _ =>
                 $"Hello {firstName},\n\n" +
                 $"Thank you for reaching out to Crestline Banking regarding {input.Subject} ({input.TicketNumber}). " +
-                $"I have checked {appRef}. {kycClause} " +
+                $"I have checked {appRef}. {kycClause} {productGuidance}" +
                 "Please let us know if you have any updated documents to share in the KYC Document Center while our team completes the review.\n\n" +
                 "Best regards,\nCrestline Support"
         };
