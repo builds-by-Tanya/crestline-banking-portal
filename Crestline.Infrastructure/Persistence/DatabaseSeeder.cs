@@ -20,6 +20,11 @@ public static class DatabaseSeeder
             "Crestline",
             "Support",
             UserRole.SupportAgent,
+            "+919810000001",
+            "12 MG Road",
+            "Bengaluru",
+            "Karnataka",
+            "560001",
             defaultPassword,
             cancellationToken);
 
@@ -29,6 +34,11 @@ public static class DatabaseSeeder
             "System",
             "Admin",
             UserRole.Admin,
+            "+919810000002",
+            "14 Connaught Place, Block B",
+            "New Delhi",
+            "Delhi",
+            "110001",
             defaultPassword,
             cancellationToken);
     }
@@ -151,15 +161,34 @@ public static class DatabaseSeeder
         string firstName,
         string lastName,
         UserRole role,
+        string phoneNumber,
+        string addressLine1,
+        string city,
+        string state,
+        string postalCode,
         string password,
         CancellationToken cancellationToken)
     {
-        var exists = await dbContext.Users
-            .AsNoTracking()
-            .AnyAsync(u => u.Email == email, cancellationToken);
+        var existingUser = await dbContext.Users
+            .Include(u => u.Profile)
+            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        if (exists)
+        if (existingUser is not null)
+        {
+            if (existingUser.Profile is not null &&
+                (existingUser.Profile.PhoneNumber is "+10000000000" or "+910000000000" ||
+                 string.IsNullOrWhiteSpace(existingUser.Profile.PostalCode)))
+            {
+                existingUser.Profile.PhoneNumber = phoneNumber;
+                existingUser.Profile.AddressLine1 = addressLine1;
+                existingUser.Profile.City = city;
+                existingUser.Profile.State = state;
+                existingUser.Profile.PostalCode = postalCode;
+                existingUser.Profile.UpdatedAt = DateTimeOffset.UtcNow;
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
             return;
+        }
 
         var now = DateTimeOffset.UtcNow;
         var user = new User
@@ -175,7 +204,11 @@ public static class DatabaseSeeder
                 Id = Guid.NewGuid(),
                 FirstName = firstName,
                 LastName = lastName,
-                PhoneNumber = "+910000000000",
+                PhoneNumber = phoneNumber,
+                AddressLine1 = addressLine1,
+                City = city,
+                State = state,
+                PostalCode = postalCode,
                 KycStatus = KycStatus.NotSubmitted,
                 AnnualIncome = 0m,
                 UpdatedAt = now

@@ -1,17 +1,15 @@
-using System.Text.RegularExpressions;
 using Crestline.Core.DTOs.Profile;
 using Crestline.Core.Entities;
 using Crestline.Core.Exceptions;
 using Crestline.Core.Interfaces;
+using Crestline.Core.Validation;
 using Crestline.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Crestline.Infrastructure.Services;
 
-public sealed partial class ProfileService(AppDbContext dbContext) : IProfileService
+public sealed class ProfileService(AppDbContext dbContext) : IProfileService
 {
-    [GeneratedRegex(@"^\+?[0-9\s\-\(\)]{10,20}$")]
-    private static partial Regex PhonePattern();
 
     public async Task<CustomerProfileDto> GetProfileAsync(
         Guid userId,
@@ -50,8 +48,8 @@ public sealed partial class ProfileService(AppDbContext dbContext) : IProfileSer
         if (string.IsNullOrWhiteSpace(lastName))
             errors["LastName"] = ["Last name is required."];
 
-        if (!PhonePattern().IsMatch(phone) || phone.Count(char.IsDigit) is < 10 or > 15)
-            errors["PhoneNumber"] = ["Enter a valid phone number with 10 to 15 digits."];
+        if (!IndianContactValidator.TryNormalizeMobile(phone, out var normalizedPhone))
+            errors["PhoneNumber"] = [IndianContactValidator.MobileErrorMessage];
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         if (request.DateOfBirth > today.AddYears(-18))
@@ -64,10 +62,10 @@ public sealed partial class ProfileService(AppDbContext dbContext) : IProfileSer
             errors["City"] = ["City is required."];
 
         if (string.IsNullOrWhiteSpace(state))
-            errors["State"] = ["State or province is required."];
+            errors["State"] = ["State or Union Territory is required."];
 
-        if (string.IsNullOrWhiteSpace(postalCode))
-            errors["PostalCode"] = ["Postal code is required."];
+        if (!IndianContactValidator.TryNormalizePinCode(postalCode, out var normalizedPinCode))
+            errors["PostalCode"] = [IndianContactValidator.PinCodeErrorMessage];
 
         if (string.IsNullOrWhiteSpace(employmentStatus))
             errors["EmploymentStatus"] = ["Employment status is required."];
@@ -89,12 +87,12 @@ public sealed partial class ProfileService(AppDbContext dbContext) : IProfileSer
 
         profile.FirstName = firstName;
         profile.LastName = lastName;
-        profile.PhoneNumber = phone;
+        profile.PhoneNumber = normalizedPhone;
         profile.DateOfBirth = request.DateOfBirth;
         profile.AddressLine1 = addressLine1;
         profile.City = city;
         profile.State = state;
-        profile.PostalCode = postalCode;
+        profile.PostalCode = normalizedPinCode;
         profile.EmploymentStatus = employmentStatus;
         profile.AnnualIncome = decimal.Round(request.AnnualIncome, 2);
         profile.UpdatedAt = DateTimeOffset.UtcNow;
