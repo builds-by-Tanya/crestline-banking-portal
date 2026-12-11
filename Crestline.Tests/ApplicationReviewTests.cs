@@ -45,7 +45,7 @@ public sealed class ApplicationReviewTests
         db.Users.Add(new User
         {
             Id = customerId,
-            Email = "applicant@example.com",
+            Email = "applicant@meridianlogistics.in",
             PasswordHash = "hash",
             Role = UserRole.Customer,
             IsActive = true,
@@ -161,8 +161,8 @@ public sealed class ApplicationReviewTests
     public void BuildEmailContent_WithRequestedAmount_FormatsIndianRupees()
     {
         var payload = new DecisionEmailPayload(
-            "maya@example.com",
-            "Maya Patel",
+            "rohan@meridianlogistics.in",
+            "Rohan Verma",
             "CRB-2026-DEMO1",
             "Fixed-Rate Personal Loan",
             ApplicationStatus.Approved,

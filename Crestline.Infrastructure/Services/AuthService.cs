@@ -1,4 +1,3 @@
-using System.Net.Mail;
 using Crestline.Core.DTOs.Auth;
 using Crestline.Core.Entities;
 using Crestline.Core.Enums;
@@ -10,7 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Crestline.Infrastructure.Services;
 
-public sealed class AuthService(AppDbContext dbContext, ITokenService tokenService) : IAuthService
+public sealed class AuthService(
+    AppDbContext dbContext,
+    ITokenService tokenService,
+    IEmailDomainValidator emailDomainValidator) : IAuthService
 {
 
     public async Task<AuthResponse> RegisterAsync(
@@ -21,7 +23,6 @@ public sealed class AuthService(AppDbContext dbContext, ITokenService tokenServi
 
         var firstName = (request.FirstName ?? string.Empty).Trim();
         var lastName = (request.LastName ?? string.Empty).Trim();
-        var email = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
         var phone = (request.PhoneNumber ?? string.Empty).Trim();
         var password = request.Password ?? string.Empty;
 
@@ -31,8 +32,10 @@ public sealed class AuthService(AppDbContext dbContext, ITokenService tokenServi
         if (string.IsNullOrWhiteSpace(lastName))
             errors["LastName"] = ["Last name is required."];
 
-        if (!IsValidEmail(email))
-            errors["Email"] = ["Enter a valid email address."];
+        var emailCheck = emailDomainValidator.ValidateCustomerEmail(request.Email);
+        var email = emailCheck.NormalizedEmail;
+        if (!emailCheck.IsValid)
+            errors["Email"] = [emailCheck.ErrorMessage ?? "Enter a valid official email address."];
 
         if (!IndianContactValidator.TryNormalizeMobile(phone, out var normalizedPhone))
             errors["PhoneNumber"] = [IndianContactValidator.MobileErrorMessage];
@@ -85,6 +88,16 @@ public sealed class AuthService(AppDbContext dbContext, ITokenService tokenServi
         var email = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
         var password = request.Password ?? string.Empty;
 
+        if (request.RequireStaffDomain)
+        {
+            var staffDomainCheck = emailDomainValidator.ValidateStaffEmail(email);
+            if (!staffDomainCheck.IsValid)
+            {
+                throw new ForbiddenException(
+                    staffDomainCheck.ErrorMessage ?? EmailDomainValidator.StaffEmailPolicyError);
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             throw new UnauthorizedException("Email and password are required.");
 
@@ -94,6 +107,21 @@ public sealed class AuthService(AppDbContext dbContext, ITokenService tokenServi
 
         if (user is null || !user.IsActive || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
             throw new UnauthorizedException("Invalid email or password.");
+
+        if (user.Role is UserRole.Admin or UserRole.SupportAgent)
+        {
+            var staffCheck = emailDomainValidator.ValidateStaffEmail(user.Email);
+            if (!staffCheck.IsValid)
+            {
+                throw new ForbiddenException(
+                    staffCheck.ErrorMessage ?? EmailDomainValidator.StaffEmailPolicyError);
+            }
+        }
+        else if (request.RequireStaffDomain)
+        {
+            throw new ForbiddenException(
+                "This portal is restricted to internal staff. Please sign in through the Customer Portal.");
+        }
 
         var (token, expiresAt) = tokenService.CreateToken(user);
         return new AuthResponse(token, expiresAt, ToUserSummary(user));
@@ -123,20 +151,6 @@ public sealed class AuthService(AppDbContext dbContext, ITokenService tokenServi
             user.Profile?.LastName ?? string.Empty,
             user.IsActive,
             user.CreatedAt);
-
-    private static bool IsValidEmail(string email)
-    {
-        if (string.IsNullOrWhiteSpace(email)) return false;
-        try
-        {
-            var addr = new MailAddress(email);
-            return string.Equals(addr.Address, email, StringComparison.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            return false;
-        }
-    }
 
     private static bool IsStrongPassword(string password) =>
         password.Length >= 8 &&

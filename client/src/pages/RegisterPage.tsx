@@ -11,6 +11,7 @@ import crestlineMark from '../assets/crestline-mark.svg'
 import { BankingCard } from '../components/BankingCardFan'
 import { PillButton } from '../components/PillButton'
 import { useAuth } from '../context/AuthContext'
+import { validateOfficialCustomerEmail } from '../lib/emailPolicy'
 import { isValidIndianMobile, toNormalizedIndianMobile } from '../lib/formatters'
 import { ApiError } from '../types/api'
 
@@ -21,6 +22,7 @@ export function RegisterPage() {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
+  const [emailTouched, setEmailTouched] = useState(false)
   const [phoneNumber, setPhoneNumber] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -32,12 +34,17 @@ export function RegisterPage() {
     return <Navigate to="/applications" replace />
   }
 
+  const clientEmailError =
+    emailTouched || email.includes('@') ? validateOfficialCustomerEmail(email) : null
+
   const validate = (): string | null => {
     if (!firstName.trim() || !lastName.trim()) {
       return 'First name and last name are required.'
     }
-    if (!email.trim() || !email.includes('@')) {
-      return 'Enter a valid email address.'
+    const emailErr = validateOfficialCustomerEmail(email)
+    if (emailErr) {
+      setEmailTouched(true)
+      return emailErr
     }
     if (!isValidIndianMobile(phoneNumber)) {
       return 'Enter a valid 10-digit Indian mobile number starting with 6-9 (e.g., 98765 43210).'
@@ -186,18 +193,23 @@ export function RegisterPage() {
             </div>
 
             <div className="field">
-              <label htmlFor="reg-email">Email address</label>
+              <label htmlFor="reg-email">Official Work Email</label>
               <input
                 id="reg-email"
                 type="email"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
+                onBlur={() => setEmailTouched(true)}
+                placeholder="name@company.in"
                 required
               />
-              {fieldErrors.Email?.[0] && (
-                <span className="field-error">{fieldErrors.Email[0]}</span>
+              <span className="field-hint">
+                Use your official company or institutional email. Personal webmail (Gmail, Yahoo,
+                Outlook) is not accepted.
+              </span>
+              {(fieldErrors.Email?.[0] || clientEmailError) && (
+                <span className="field-error">{fieldErrors.Email?.[0] ?? clientEmailError}</span>
               )}
             </div>
 

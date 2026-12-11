@@ -22,7 +22,7 @@ Host=<rds-endpoint>.rds.amazonaws.com;Port=5432;Database=crestline;Username=cres
 
 ## 3. Amazon SES & Amazon SNS
 
-1. In **Amazon SES**, verify your sender email address or domain (`AWS__SesSenderEmail`, e.g., `notifications@crestlinebank.example.com`).
+1. In **Amazon SES**, verify your sender email address or domain (`AWS__SesSenderEmail`, e.g., `notifications@crestlinebank.in`).
 2. Move your SES account out of the sandbox before sending to unverified customer email addresses.
 3. (Optional) Create an **Amazon SNS** standard topic (for example, `crestline-application-decisions`) and capture its ARN for `AWS__SnsTopicArn`. Decisions publish with an `eventType` message attribute (`ApplicationApproved` or `ApplicationRejected`).
 
