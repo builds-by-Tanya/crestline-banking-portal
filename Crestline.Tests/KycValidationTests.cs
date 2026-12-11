@@ -53,7 +53,7 @@ public sealed class KycValidationTests
         db.Users.Add(new User
         {
             Id = userId,
-            Email = "customer@example.com",
+            Email = "customer@kaveriinfra.in",
             PasswordHash = "hash",
             Role = UserRole.Customer,
             IsActive = true,
