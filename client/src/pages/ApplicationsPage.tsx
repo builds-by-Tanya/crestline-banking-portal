@@ -10,6 +10,7 @@ import { Header } from '../components/Header'
 import { PillButton } from '../components/PillButton'
 import { applicationsApi, profileApi } from '../lib/api'
 import { formatINR } from '../lib/currency'
+import { formatIndianDate, formatIndianNumber } from '../lib/formatters'
 import {
   ApiError,
   type ApplicationStatus,
@@ -36,13 +37,7 @@ function formatAmount(amount: number | null): string {
 }
 
 function formatDate(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-  })
+  return formatIndianDate(iso)
 }
 
 export function ApplicationsPage() {
@@ -105,7 +100,7 @@ export function ApplicationsPage() {
           <div className="kpi-strip" aria-label="Application overview">
             <div className="kpi-card">
               <span className="kpi-label">Active Applications</span>
-              <span className="kpi-value tabular-nums">{activeCount}</span>
+              <span className="kpi-value tabular-nums">{formatIndianNumber(activeCount)}</span>
               <div className="kpi-foot">
                 <span>Submitted or under review</span>
               </div>
@@ -113,7 +108,9 @@ export function ApplicationsPage() {
 
             <div className="kpi-card">
               <span className="kpi-label">Approved Products</span>
-              <span className="kpi-value kpi-value-ok tabular-nums">{approvedCount}</span>
+              <span className="kpi-value kpi-value-ok tabular-nums">
+                {formatIndianNumber(approvedCount)}
+              </span>
               <div className="kpi-foot">
                 <span>Completed underwriting</span>
               </div>
@@ -207,7 +204,7 @@ export function ApplicationsPage() {
                     </td>
                     <td className="tabular-nums">{formatAmount(app.requestedAmount)}</td>
                     <td className="tabular-nums">{formatDate(app.submittedAt)}</td>
-                    <td className="tabular-nums">{app.kycDocumentCount}</td>
+                    <td className="tabular-nums">{formatIndianNumber(app.kycDocumentCount)}</td>
                     <td>
                       <span className={`status-badge status-${app.status.toLowerCase()}`}>
                         {STATUS_LABELS[app.status] ?? app.status}

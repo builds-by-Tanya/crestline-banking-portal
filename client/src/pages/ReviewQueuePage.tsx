@@ -5,6 +5,7 @@ import { Header } from '../components/Header'
 import { useAuth } from '../context/AuthContext'
 import { reviewApi } from '../lib/api'
 import { formatINR } from '../lib/currency'
+import { formatIndianDate } from '../lib/formatters'
 import {
   ApiError,
   type ApplicationStatus,
@@ -39,13 +40,7 @@ function formatAmount(amount: number | null): string {
 }
 
 function formatDate(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-  })
+  return formatIndianDate(iso)
 }
 
 export function ReviewQueuePage() {

@@ -165,8 +165,14 @@ export function LoginPage() {
           </form>
 
           <div className="auth-footer">
-            <span>New to Crestline Banking?</span>{' '}
-            <Link to="/register">Create a customer account</Link>
+            <div>
+              <span>New to Crestline Banking?</span>{' '}
+              <Link to="/register">Create a customer account</Link>
+            </div>
+            <div className="auth-footer-secondary">
+              <span>Internal operator?</span>{' '}
+              <Link to="/admin/login">Staff Portal</Link>
+            </div>
           </div>
         </div>
       </main>

@@ -13,17 +13,11 @@ import {
 import crestlineMark from '../assets/crestline-mark.svg'
 import { useAuth } from '../context/AuthContext'
 import { notificationsApi } from '../lib/api'
+import { formatIndianNumber, formatIndianShortDateTime } from '../lib/formatters'
 import type { NotificationItem } from '../types/api'
 
 function formatRelativeTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString(undefined, {
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatIndianShortDateTime(iso)
 }
 
 export function Header() {
@@ -111,8 +105,9 @@ export function Header() {
   }
 
   const handleSignOut = () => {
+    const staffUser = isSupportStaff
     logout()
-    navigate('/login', { replace: true })
+    navigate(staffUser ? '/admin/login' : '/login', { replace: true })
   }
 
   return (
@@ -204,7 +199,9 @@ export function Header() {
             >
               <IconBell size={18} stroke={1.5} />
               {unreadCount > 0 && (
-                <span className="notif-badge tabular-nums">{unreadCount}</span>
+                <span className="notif-badge tabular-nums">
+                  {formatIndianNumber(unreadCount)}
+                </span>
               )}
             </button>
 

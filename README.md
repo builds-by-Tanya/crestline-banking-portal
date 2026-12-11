@@ -6,8 +6,8 @@ Full-stack retail banking customer portal and internal support workbench built w
 
 ### Customer Portal
 - Registration, sign-in, and JWT Bearer session management
-- Customer profile management with server-side validation (age 18+, phone format, address, income)
-- Retail banking product catalog (`SavingsAccount`, `CheckingAccount`, `CreditCard`, `PersonalLoan`, `TermDeposit`)
+- Customer profile management with server-side validation (age 18+, Indian `+91` 10-digit mobile format, 6-digit PIN code, INR income)
+- Retail banking product catalog (`SavingsAccount`, `CheckingAccount`, `CreditCard`, `PersonalLoan`, `TermDeposit`) in INR (`₹`)
 - Product application intake and chronological status tracking (`Submitted` -> `UnderReview` -> `Approved` / `Rejected`)
 - KYC document upload (`.pdf`, `.jpg`, `.jpeg`, `.png` up to 5 MB with magic-byte validation) stored privately in Amazon S3 with short-lived pre-signed GET URLs
 - In-app notification center and transactional decision emails
@@ -105,15 +105,18 @@ npm run dev
 
 The Vite dev server runs on `http://localhost:5173`.
 
-### Seeded Development Accounts
+### Portal Entry Routes & Seeded Development Accounts
 
-When `Seed:DefaultPassword` is set in Development (`appsettings.Development.json`), startup seeding creates these test accounts using that password:
+- **Customer Login:** `http://localhost:5173/login`
+- **Staff & Underwriting Login (`Admin` & `SupportAgent`):** `http://localhost:5173/admin/login`
 
-| Role | Email | Purpose |
-| --- | --- | --- |
-| `SupportAgent` | `support@crestlinebank.example.com` | Review queue and Support Desk AI workbench |
-| `Admin` | `admin@crestlinebank.example.com` | Underwriting decisions, KYC verification, and Support Desk |
-| `Customer` | `maya.patel@crestlinebank.example.com` | Sample customer linked to seeded support tickets (`SUP-2026-10001..10003`) |
+When `Seed:DefaultPassword` is set in Development (`Crestline.Api/appsettings.Development.json` or `docker-compose.yml`), startup seeding creates these test accounts:
+
+| Role | Email | Local Dev Password (`Seed:DefaultPassword`) | Purpose |
+| --- | --- | --- | --- |
+| `Admin` | `admin@crestlinebank.example.com` | `CrestlineDev!2026` | Underwriting decisions (`/review`), KYC verification, and Support Desk |
+| `SupportAgent` | `support@crestlinebank.example.com` | `CrestlineDev!2026` | Review queue and Support Desk AI workbench (`/support-desk`) |
+| `Customer` | `maya.patel@crestlinebank.example.com` | `CrestlineDev!2026` | Sample customer linked to seeded support tickets (`SUP-2026-10001..10003`) |
 
 ## Environment Variables Reference
 

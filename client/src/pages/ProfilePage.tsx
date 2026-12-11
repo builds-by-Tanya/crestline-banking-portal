@@ -7,6 +7,14 @@ import {
 } from '@tabler/icons-react'
 import { Header } from '../components/Header'
 import { profileApi } from '../lib/api'
+import {
+  formatIndianDateTime,
+  formatIndianPhone,
+  formatIndianPhoneInputValue,
+  isValidIndianMobile,
+  isValidIndianPinCode,
+  toNormalizedIndianMobile,
+} from '../lib/formatters'
 import { ApiError, type CustomerProfile, type KycStatus } from '../types/api'
 
 const EMPLOYMENT_OPTIONS = [
@@ -26,15 +34,7 @@ const KYC_LABELS: Record<KycStatus, string> = {
 }
 
 function formatTimestamp(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatIndianDateTime(iso)
 }
 
 export function ProfilePage() {
@@ -67,7 +67,7 @@ export function ProfilePage() {
         setProfile(data)
         setFirstName(data.firstName)
         setLastName(data.lastName)
-        setPhoneNumber(data.phoneNumber)
+        setPhoneNumber(formatIndianPhoneInputValue(data.phoneNumber))
         setDateOfBirth(data.dateOfBirth ?? '')
         setAddressLine1(data.addressLine1)
         setCity(data.city)
@@ -97,8 +97,18 @@ export function ProfilePage() {
     setSavedMessage('')
     setFieldErrors({})
 
+    if (!isValidIndianMobile(phoneNumber)) {
+      setSaveError('Enter a valid 10-digit Indian mobile number (e.g., 98765 43210).')
+      return
+    }
+
     if (!dateOfBirth) {
       setSaveError('Date of birth is required.')
+      return
+    }
+
+    if (!isValidIndianPinCode(postalCode)) {
+      setSaveError('Enter a valid 6-digit Indian PIN code (e.g., 110001).')
       return
     }
 
@@ -113,7 +123,7 @@ export function ProfilePage() {
       const updated = await profileApi.update({
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        phoneNumber: phoneNumber.trim(),
+        phoneNumber: toNormalizedIndianMobile(phoneNumber),
         dateOfBirth,
         addressLine1: addressLine1.trim(),
         city: city.trim(),
@@ -123,7 +133,10 @@ export function ProfilePage() {
         annualIncome: parsedIncome,
       })
       setProfile(updated)
-      setSavedMessage('Customer profile saved.')
+      setPhoneNumber(formatIndianPhoneInputValue(updated.phoneNumber))
+      setSavedMessage(
+        `Customer profile saved (${formatIndianPhone(updated.phoneNumber)}).`,
+      )
     } catch (err) {
       if (err instanceof ApiError) {
         setSaveError(err.detail)
@@ -239,16 +252,22 @@ export function ProfilePage() {
                 </div>
 
                 <div className="field">
-                  <label htmlFor="prof-phone">Phone number</label>
-                  <input
-                    id="prof-phone"
-                    type="tel"
-                    className="tabular-nums"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    required
-                  />
+                  <label htmlFor="prof-phone">Mobile number</label>
+                  <div className="input-prefix-wrap phone-prefix">
+                    <span className="input-prefix-symbol tabular-nums" aria-hidden="true">
+                      +91
+                    </span>
+                    <input
+                      id="prof-phone"
+                      type="tel"
+                      autoComplete="tel-national"
+                      className="tabular-nums"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder="98765 43210"
+                      required
+                    />
+                  </div>
                   {fieldErrors.PhoneNumber?.[0] && (
                     <span className="field-error">{fieldErrors.PhoneNumber[0]}</span>
                   )}
@@ -282,7 +301,7 @@ export function ProfilePage() {
                     type="text"
                     value={addressLine1}
                     onChange={(e) => setAddressLine1(e.target.value)}
-                    placeholder="42 MG Road, Indiranagar"
+                    placeholder="14 Connaught Place, Block B"
                     required
                   />
                   {fieldErrors.AddressLine1?.[0] && (
@@ -297,6 +316,7 @@ export function ProfilePage() {
                     type="text"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
+                    placeholder="New Delhi"
                     required
                   />
                   {fieldErrors.City?.[0] && (
@@ -305,12 +325,13 @@ export function ProfilePage() {
                 </div>
 
                 <div className="field">
-                  <label htmlFor="prof-state">State / Province</label>
+                  <label htmlFor="prof-state">State / UT</label>
                   <input
                     id="prof-state"
                     type="text"
                     value={stateCode}
                     onChange={(e) => setStateCode(e.target.value)}
+                    placeholder="Delhi"
                     required
                   />
                   {fieldErrors.State?.[0] && (
@@ -319,13 +340,16 @@ export function ProfilePage() {
                 </div>
 
                 <div className="field">
-                  <label htmlFor="prof-postal">Postal code</label>
+                  <label htmlFor="prof-postal">PIN Code</label>
                   <input
                     id="prof-postal"
                     type="text"
+                    inputMode="numeric"
+                    maxLength={6}
                     className="tabular-nums"
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
+                    placeholder="110001"
                     required
                   />
                   {fieldErrors.PostalCode?.[0] && (

@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react'
 import { Header } from '../components/Header'
 import { applicationsApi, ticketsApi } from '../lib/api'
+import { formatIndianDateTime } from '../lib/formatters'
 import {
   ApiError,
   type ProductApplication,
@@ -43,15 +44,7 @@ const STATUS_LABELS: Record<TicketStatus, string> = {
 }
 
 function formatDateTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  return formatIndianDateTime(iso)
 }
 
 export function SupportTicketsPage() {

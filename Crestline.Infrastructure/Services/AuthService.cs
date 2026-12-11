@@ -1,19 +1,17 @@
 using System.Net.Mail;
-using System.Text.RegularExpressions;
 using Crestline.Core.DTOs.Auth;
 using Crestline.Core.Entities;
 using Crestline.Core.Enums;
 using Crestline.Core.Exceptions;
 using Crestline.Core.Interfaces;
+using Crestline.Core.Validation;
 using Crestline.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Crestline.Infrastructure.Services;
 
-public sealed partial class AuthService(AppDbContext dbContext, ITokenService tokenService) : IAuthService
+public sealed class AuthService(AppDbContext dbContext, ITokenService tokenService) : IAuthService
 {
-    [GeneratedRegex(@"^\+?[0-9\s\-\(\)]{10,20}$")]
-    private static partial Regex PhonePattern();
 
     public async Task<AuthResponse> RegisterAsync(
         RegisterRequest request,
@@ -36,8 +34,8 @@ public sealed partial class AuthService(AppDbContext dbContext, ITokenService to
         if (!IsValidEmail(email))
             errors["Email"] = ["Enter a valid email address."];
 
-        if (!IsValidPhone(phone))
-            errors["PhoneNumber"] = ["Enter a valid phone number with at least 10 digits."];
+        if (!IndianContactValidator.TryNormalizeMobile(phone, out var normalizedPhone))
+            errors["PhoneNumber"] = [IndianContactValidator.MobileErrorMessage];
 
         if (!IsStrongPassword(password))
             errors["Password"] = ["Password must be at least 8 characters and include uppercase, lowercase, and a number."];
@@ -66,7 +64,7 @@ public sealed partial class AuthService(AppDbContext dbContext, ITokenService to
                 Id = Guid.NewGuid(),
                 FirstName = firstName,
                 LastName = lastName,
-                PhoneNumber = phone,
+                PhoneNumber = normalizedPhone,
                 KycStatus = KycStatus.NotSubmitted,
                 AnnualIncome = 0m,
                 UpdatedAt = now
@@ -138,13 +136,6 @@ public sealed partial class AuthService(AppDbContext dbContext, ITokenService to
         {
             return false;
         }
-    }
-
-    private static bool IsValidPhone(string phone)
-    {
-        if (!PhonePattern().IsMatch(phone)) return false;
-        var digitCount = phone.Count(char.IsDigit);
-        return digitCount is >= 10 and <= 15;
     }
 
     private static bool IsStrongPassword(string password) =>
