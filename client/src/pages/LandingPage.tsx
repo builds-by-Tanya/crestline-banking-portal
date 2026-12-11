@@ -18,6 +18,7 @@ import { BankingCardFan } from '../components/BankingCardFan'
 import { PillButton } from '../components/PillButton'
 import { useAuth } from '../context/AuthContext'
 import { API_BASE_URL, productsApi } from '../lib/api'
+import { formatINR } from '../lib/currency'
 import type { BankingProduct } from '../types/api'
 import '../styles/landing.css'
 
@@ -33,13 +34,13 @@ const FALLBACK_PRODUCT_PREVIEWS: ProductPreviewItem[] = [
     code: 'SAV-CORE',
     name: 'Core Savings Account',
     categoryLabel: 'Savings',
-    aprText: '4.15% APR',
+    aprText: '4.15% p.a.',
   },
   {
     code: 'TD-12M',
     name: '12-Month Fixed Deposit',
     categoryLabel: 'Term Deposit',
-    aprText: '5.40% APR',
+    aprText: '7.10% p.a.',
   },
   {
     code: 'CC-CASH',
@@ -87,8 +88,13 @@ export function LandingPage() {
         const mapped = items.slice(0, 4).map((p) => ({
           code: p.code,
           name: p.name,
-          categoryLabel: CATEGORY_MAP[p.category] ?? p.category,
-          aprText: `${p.interestRateApr.toFixed(2)}% APR`,
+          categoryLabel:
+            p.minAnnualIncome > 0
+              ? `${CATEGORY_MAP[p.category] ?? p.category} · Min ${formatINR(p.minAnnualIncome)}`
+              : CATEGORY_MAP[p.category] ?? p.category,
+          aprText: `${p.interestRateApr.toFixed(2)}% ${
+            p.category === 'SavingsAccount' || p.category === 'TermDeposit' ? 'p.a.' : 'APR'
+          }`,
         }))
         setProductPreviews(mapped)
       })
@@ -377,7 +383,7 @@ export function LandingPage() {
                       <div>
                         <div className="wp-label">Draft Reply &middot; Standard Tone</div>
                         <div className="wp-text">
-                          Your application CRB-2026-10428 is cleared for final review...
+                          Your ₹2,50,000 application CRB-2026-10428 is cleared for final review...
                         </div>
                       </div>
                     </div>

@@ -142,7 +142,7 @@ export function BankingCardFan() {
         name="Crestline Core"
         tierLabel="SAVINGS & CHECKING"
         maskedNumber="4532 •••• •••• 4109"
-        rateLabel="4.15% APR"
+        rateLabel="4.15% p.a."
         variant="core"
         className="card-fan-center"
       />

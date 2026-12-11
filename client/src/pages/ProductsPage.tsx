@@ -8,6 +8,7 @@ import {
 import { Header } from '../components/Header'
 import { PillButton } from '../components/PillButton'
 import { applicationsApi, productsApi } from '../lib/api'
+import { formatINR } from '../lib/currency'
 import {
   ApiError,
   type BankingProduct,
@@ -31,13 +32,9 @@ const CATEGORY_LABELS: Record<ProductCategory, string> = {
   TermDeposit: 'Term Deposit',
 }
 
-function formatUsd(amount: number): string {
+function formatMinIncome(amount: number): string {
   if (amount <= 0) return 'None'
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(amount)
+  return formatINR(amount)
 }
 
 export function ProductsPage() {
@@ -224,7 +221,7 @@ export function ProductsPage() {
                       <div className="metric-block">
                         <span className="metric-label">Min. Annual Income</span>
                         <span className="metric-value tabular-nums">
-                          {formatUsd(product.minAnnualIncome)}
+                          {formatMinIncome(product.minAnnualIncome)}
                         </span>
                       </div>
                     </div>
@@ -289,18 +286,23 @@ export function ProductsPage() {
             <form className="form-stack" onSubmit={handleApplySubmit} noValidate>
               {activeProduct.requiresRequestedAmount ? (
                 <div className="field">
-                  <label htmlFor="app-amount">Requested amount (USD)</label>
-                  <input
-                    id="app-amount"
-                    type="number"
-                    min="1"
-                    step="100"
-                    className="tabular-nums"
-                    value={requestedAmount}
-                    onChange={(e) => setRequestedAmount(e.target.value)}
-                    placeholder="e.g. 5000"
-                    required
-                  />
+                  <label htmlFor="app-amount">Requested amount (INR)</label>
+                  <div className="input-prefix-wrap">
+                    <span className="input-prefix-symbol" aria-hidden="true">
+                      ₹
+                    </span>
+                    <input
+                      id="app-amount"
+                      type="number"
+                      min="1"
+                      step="1000"
+                      className="tabular-nums"
+                      value={requestedAmount}
+                      onChange={(e) => setRequestedAmount(e.target.value)}
+                      placeholder="150000"
+                      required
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="info-note">

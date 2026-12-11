@@ -209,7 +209,7 @@ export function RegisterPage() {
                 className="tabular-nums"
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="+1 (555) 234-5678"
+                placeholder="+91 98765 43210"
                 required
               />
               {fieldErrors.PhoneNumber?.[0] && (
