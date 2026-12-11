@@ -114,12 +114,14 @@ export interface SupportTicketDetail {
   customerUserId: string
   customerName: string
   customerEmail: string
+  customerPhoneNumber: string
   customerKycStatus: KycStatus
   assignedAgentUserId: string | null
   productApplicationId: string | null
   applicationReferenceNumber: string | null
   applicationProductName: string | null
   applicationStatus: ApplicationStatus | null
+  applicationRequestedAmount: number | null
   subject: string
   category: TicketCategory
   priority: TicketPriority

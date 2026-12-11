@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
-import { IconAlertCircle, IconSearch } from '@tabler/icons-react'
+import { Navigate } from 'react-router-dom'
+import { IconActivity, IconAlertCircle, IconSearch } from '@tabler/icons-react'
 import { Header } from '../components/Header'
+import { PillButton } from '../components/PillButton'
 import { useAuth } from '../context/AuthContext'
 import { supportDeskApi } from '../lib/api'
-import { formatIndianShortDateTime } from '../lib/formatters'
+import { formatIndianNumber, formatIndianShortDateTime } from '../lib/formatters'
 import {
   ApiError,
   type SentimentLabel,
@@ -42,6 +43,7 @@ export function SupportDeskPage() {
   const [appliedSearch, setAppliedSearch] = useState('')
 
   const [tickets, setTickets] = useState<SupportTicketListItem[]>([])
+  const [allTickets, setAllTickets] = useState<SupportTicketListItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -49,12 +51,18 @@ export function SupportDeskPage() {
     setLoading(true)
     setError('')
     try {
-      const items = await supportDeskApi.listTickets({
-        status: statusFilter === 'All' ? undefined : statusFilter,
-        sentiment: sentimentFilter || undefined,
-        search: appliedSearch || undefined,
-      })
-      setTickets(items)
+      const hasFilters =
+        statusFilter !== 'All' || Boolean(sentimentFilter) || Boolean(appliedSearch.trim())
+      const [filteredItems, fullItems] = await Promise.all([
+        supportDeskApi.listTickets({
+          status: statusFilter === 'All' ? undefined : statusFilter,
+          sentiment: sentimentFilter || undefined,
+          search: appliedSearch || undefined,
+        }),
+        hasFilters ? supportDeskApi.listTickets() : Promise.resolve(null),
+      ])
+      setTickets(filteredItems)
+      setAllTickets(fullItems ?? filteredItems)
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : 'Unable to load support queue.')
     } finally {
@@ -77,11 +85,27 @@ export function SupportDeskPage() {
     setAppliedSearch(searchInput)
   }
 
+  const openCasesCount = allTickets.filter(
+    (t) => t.status === 'Open' || t.status === 'InProgress' || t.status === 'WaitingOnCustomer',
+  ).length
+  const urgentHighCount = allTickets.filter(
+    (t) =>
+      (t.priority === 'Urgent' || t.priority === 'High') &&
+      t.status !== 'Resolved' &&
+      t.status !== 'Closed',
+  ).length
+  const negativeSentimentCount = allTickets.filter(
+    (t) => t.latestSentiment === 'Negative',
+  ).length
+  const resolvedCount = allTickets.filter(
+    (t) => t.status === 'Resolved' || t.status === 'Closed',
+  ).length
+
   return (
     <div className="app-shell">
       <Header />
 
-      <main className="main-container">
+      <main className="main-container main-container-wide">
         <div className="page-header">
           <div>
             <h1 className="page-title">Internal Support Desk</h1>
@@ -90,6 +114,50 @@ export function SupportDeskPage() {
             </p>
           </div>
         </div>
+
+        {!loading && !error && (
+          <div className="kpi-strip kpi-strip-4" aria-label="Support desk queue metrics">
+            <div className="kpi-card">
+              <span className="kpi-label">Open Cases</span>
+              <span className="kpi-value kpi-value-lime tabular-nums">
+                {formatIndianNumber(openCasesCount)}
+              </span>
+              <div className="kpi-foot">
+                <span>Active customer threads</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <span className="kpi-label">Urgent / High Priority</span>
+              <span className="kpi-value kpi-value-warn tabular-nums">
+                {formatIndianNumber(urgentHighCount)}
+              </span>
+              <div className="kpi-foot">
+                <span>Needs immediate triage</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <span className="kpi-label">Negative Sentiment Alerts</span>
+              <span className="kpi-value kpi-value-err tabular-nums">
+                {formatIndianNumber(negativeSentimentCount)}
+              </span>
+              <div className="kpi-foot">
+                <span>Flagged by Comprehend / triage</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <span className="kpi-label">Resolved</span>
+              <span className="kpi-value kpi-value-ok tabular-nums">
+                {formatIndianNumber(resolvedCount)}
+              </span>
+              <div className="kpi-foot">
+                <span>Resolved or closed</span>
+              </div>
+            </div>
+          </div>
+        )}
 
         <div className="review-toolbar">
           <div className="filter-tabs" style={{ marginBottom: 0 }} role="tablist">
@@ -190,7 +258,8 @@ export function SupportDeskPage() {
                         <span
                           className={`sentiment-pill sentiment-${t.latestSentiment.toLowerCase()}`}
                         >
-                          {t.latestSentiment}
+                          <IconActivity size={13} stroke={1.5} />
+                          <span>{t.latestSentiment}</span>
                         </span>
                       ) : (
                         <span className="muted-text" style={{ fontSize: 12 }}>
@@ -205,12 +274,13 @@ export function SupportDeskPage() {
                     </td>
                     <td className="tabular-nums">{formatDateTime(t.updatedAt)}</td>
                     <td>
-                      <Link
+                      <PillButton
+                        variant="secondary"
                         to={`/support-desk/${t.id}`}
-                        className="secondary-button link-button"
+                        className="pill-btn-sm"
                       >
                         Open Case
-                      </Link>
+                      </PillButton>
                     </td>
                   </tr>
                 ))}

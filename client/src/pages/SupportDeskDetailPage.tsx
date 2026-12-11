@@ -1,25 +1,26 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
+  IconActivity,
   IconAlertCircle,
   IconArrowLeft,
+  IconArrowUpRight,
   IconCheck,
   IconChecklist,
-  IconCopy,
   IconFileText,
   IconMessageForward,
-  IconMoodNeutral,
   IconRefresh,
   IconSend,
 } from '@tabler/icons-react'
 import { Header } from '../components/Header'
+import { PillButton } from '../components/PillButton'
 import { useAuth } from '../context/AuthContext'
 import { supportDeskApi, ticketsApi } from '../lib/api'
-import { formatIndianDateTime } from '../lib/formatters'
+import { formatINR } from '../lib/currency'
+import { formatIndianDateTime, formatIndianPhone } from '../lib/formatters'
 import {
   ApiError,
   type ResponseTone,
-  type SentimentLabel,
   type SupportTicketDetail,
   type TicketPriority,
   type TicketStatus,
@@ -41,24 +42,15 @@ const TONE_OPTIONS: Array<{ value: ResponseTone; label: string }> = [
   { value: 'DeEscalation', label: 'De-escalation' },
 ]
 
-function formatDateTime(iso: string): string {
-  return formatIndianDateTime(iso)
-}
-
 function formatPercent(score: number): string {
   return `${(score * 100).toFixed(1)}%`
-}
-
-function renderSentimentIcon(sentiment: SentimentLabel) {
-  if (sentiment === 'Positive') return <IconCheck size={14} stroke={1.5} />
-  if (sentiment === 'Negative') return <IconAlertCircle size={14} stroke={1.5} />
-  return <IconMoodNeutral size={14} stroke={1.5} />
 }
 
 export function SupportDeskDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const navigate = useNavigate()
+  const replyTextareaRef = useRef<HTMLTextAreaElement | null>(null)
   const isStaff = user?.role === 'SupportAgent' || user?.role === 'Admin'
 
   const [ticket, setTicket] = useState<SupportTicketDetail | null>(null)
@@ -75,7 +67,7 @@ export function SupportDeskDetailPage() {
   const [analyzing, setAnalyzing] = useState(false)
   const [regeneratingDraft, setRegeneratingDraft] = useState(false)
   const [aiError, setAiError] = useState('')
-  const [copiedDraft, setCopiedDraft] = useState(false)
+  const [insertedDraft, setInsertedDraft] = useState(false)
 
   const loadTicket = useCallback(async () => {
     if (!id) return
@@ -161,7 +153,7 @@ export function SupportDeskDetailPage() {
     }
   }
 
-  const handleToneChange = async (tone: ResponseTone) => {
+  const handleRegenerateDraft = async (tone: ResponseTone) => {
     setSelectedTone(tone)
     if (!id || !ticket?.latestAnalysis) return
     setAiError('')
@@ -176,27 +168,68 @@ export function SupportDeskDetailPage() {
     }
   }
 
-  const handleCopyDraft = () => {
+  const handleInsertIntoReply = () => {
     if (!ticket?.latestAnalysis) return
     setReplyBody(ticket.latestAnalysis.suggestedResponse)
     setIsInternalNote(false)
-    setCopiedDraft(true)
-    window.setTimeout(() => setCopiedDraft(false), 2000)
+    setInsertedDraft(true)
+    replyTextareaRef.current?.focus()
+    window.setTimeout(() => setInsertedDraft(false), 2000)
   }
 
-  const resolveActionRoute = (actionType: string): string | null => {
+  const renderActionControl = (actionType: string) => {
     if (!ticket) return null
+
     if (
-      (actionType === 'ReviewApplication' || actionType === 'EscalateUnderwriting') &&
-      ticket.productApplicationId
+      actionType === 'ReviewApplication' ||
+      actionType === 'VerifyKyc' ||
+      actionType === 'RequestDocument'
     ) {
-      return `/review/${ticket.productApplicationId}`
-    }
-    if (actionType === 'VerifyKyc' || actionType === 'RequestDocument') {
-      return ticket.productApplicationId
+      const route = ticket.productApplicationId
         ? `/review/${ticket.productApplicationId}`
         : '/review'
+      return (
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={() => navigate(route)}
+        >
+          <span>Open Underwriting Review</span>
+          <IconArrowUpRight size={14} stroke={1.5} />
+        </button>
+      )
     }
+
+    if (actionType === 'EscalatePriority' || actionType === 'EscalateUnderwriting') {
+      const alreadyUrgent = ticket.priority === 'Urgent'
+      return (
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={updatingMeta || alreadyUrgent}
+          onClick={() => void handleMetaUpdate({ priority: 'Urgent' })}
+        >
+          <span>{alreadyUrgent ? 'Priority is Urgent' : 'Set Urgent Priority'}</span>
+        </button>
+      )
+    }
+
+    if (actionType === 'UpdateStatus') {
+      const alreadyWaiting = ticket.status === 'WaitingOnCustomer'
+      return (
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={updatingMeta || alreadyWaiting}
+          onClick={() => void handleMetaUpdate({ status: 'WaitingOnCustomer' })}
+        >
+          <span>
+            {alreadyWaiting ? 'Waiting on Customer' : 'Mark Waiting on Customer'}
+          </span>
+        </button>
+      )
+    }
+
     return null
   }
 
@@ -287,6 +320,12 @@ export function SupportDeskDetailPage() {
                   <div>
                     <span className="context-label">Customer:</span>{' '}
                     <strong>{ticket.customerName}</strong> ({ticket.customerEmail})
+                    {ticket.customerPhoneNumber && (
+                      <span className="tabular-nums muted-text">
+                        {' '}
+                        &middot; {formatIndianPhone(ticket.customerPhoneNumber)}
+                      </span>
+                    )}
                   </div>
                   <div className="context-badges">
                     <span
@@ -297,10 +336,14 @@ export function SupportDeskDetailPage() {
                     {ticket.productApplicationId && ticket.applicationReferenceNumber && (
                       <Link
                         to={`/review/${ticket.productApplicationId}`}
-                        className="inline-link mono tabular-nums"
-                        style={{ fontSize: 12.5 }}
+                        className="secondary-button link-button mono tabular-nums"
                       >
-                        Inspect {ticket.applicationReferenceNumber} ({ticket.applicationStatus})
+                        <span>
+                          {ticket.applicationReferenceNumber}
+                          {ticket.applicationRequestedAmount !== null &&
+                            ` (${formatINR(ticket.applicationRequestedAmount)})`}
+                        </span>
+                        <IconArrowUpRight size={14} stroke={1.5} />
                       </Link>
                     )}
                   </div>
@@ -331,7 +374,7 @@ export function SupportDeskDetailPage() {
                             )}
                           </div>
                           <span className="thread-time tabular-nums">
-                            {formatDateTime(msg.createdAt)}
+                            {formatIndianDateTime(msg.createdAt)}
                           </span>
                         </div>
                         <div className="thread-message-body">{msg.body}</div>
@@ -361,6 +404,7 @@ export function SupportDeskDetailPage() {
 
                   <div className="field">
                     <textarea
+                      ref={replyTextareaRef}
                       id="agent-reply-box"
                       rows={5}
                       maxLength={4000}
@@ -407,7 +451,7 @@ export function SupportDeskDetailPage() {
                     {analyzing
                       ? 'Analyzing...'
                       : analysis
-                        ? 'Refresh'
+                        ? 'Refresh Analysis'
                         : 'Analyze Ticket'}
                   </span>
                 </button>
@@ -422,41 +466,41 @@ export function SupportDeskDetailPage() {
 
               {!analysis ? (
                 <div className="insights-empty">
-                  <p className="muted-text" style={{ margin: '0 0 12px 0' }}>
-                    Run analysis to summarize the conversation, score customer sentiment, draft a
-                    reply, and review recommended next actions.
+                  <p className="muted-text" style={{ margin: '0 0 14px 0' }}>
+                    Run analysis to generate a ticket summary, score customer sentiment, draft a
+                    policy-safe INR response, and inspect recommended next actions.
                   </p>
-                  <button
-                    type="button"
-                    className="primary-button full-width"
+                  <PillButton
+                    variant="primary"
+                    fullWidth
                     disabled={analyzing}
                     onClick={() => void handleAnalyze()}
                   >
-                    <IconRefresh size={15} stroke={1.5} />
-                    <span>{analyzing ? 'Analyzing...' : 'Analyze Ticket'}</span>
-                  </button>
+                    {analyzing ? 'Analyzing...' : 'Analyze Ticket'}
+                  </PillButton>
                 </div>
               ) : (
                 <div className="insights-sections">
-                  {/* 1. Summary */}
+                  {/* 1. Ticket Summary */}
                   <div className="insight-section">
                     <div className="insight-section-title">
                       <IconFileText size={15} stroke={1.5} />
-                      <span>Summary</span>
+                      <span>Ticket Summary</span>
                     </div>
                     <p className="insight-summary">{analysis.summary}</p>
                   </div>
 
-                  {/* 2. Customer Sentiment */}
+                  {/* 2. Sentiment Analysis */}
                   <div className="insight-section">
                     <div className="insight-section-header">
                       <div className="insight-section-title">
-                        <span>Customer Sentiment</span>
+                        <IconActivity size={15} stroke={1.5} />
+                        <span>Sentiment Analysis</span>
                       </div>
                       <span
                         className={`sentiment-pill sentiment-${analysis.sentiment.toLowerCase()}`}
                       >
-                        {renderSentimentIcon(analysis.sentiment)}
+                        <IconActivity size={13} stroke={1.5} />
                         <span>{analysis.sentiment}</span>
                       </span>
                     </div>
@@ -491,6 +535,14 @@ export function SupportDeskDetailPage() {
                         <IconMessageForward size={15} stroke={1.5} />
                         <span>Suggested Response</span>
                       </div>
+                      <button
+                        type="button"
+                        className="text-link-button"
+                        disabled={regeneratingDraft || analyzing}
+                        onClick={() => void handleRegenerateDraft(selectedTone)}
+                      >
+                        {regeneratingDraft ? 'Drafting...' : 'Regenerate Draft'}
+                      </button>
                     </div>
 
                     <div className="tone-pills" role="group" aria-label="Response tone">
@@ -500,7 +552,7 @@ export function SupportDeskDetailPage() {
                           type="button"
                           disabled={regeneratingDraft || analyzing}
                           className={`tone-pill ${selectedTone === tone.value ? 'active' : ''}`}
-                          onClick={() => void handleToneChange(tone.value)}
+                          onClick={() => void handleRegenerateDraft(tone.value)}
                         >
                           {tone.label}
                         </button>
@@ -513,12 +565,18 @@ export function SupportDeskDetailPage() {
 
                     <button
                       type="button"
-                      className="secondary-button"
-                      style={{ marginTop: 8, width: '100%', justifyContent: 'center' }}
-                      onClick={handleCopyDraft}
+                      className="primary-button full-width"
+                      style={{ marginTop: 10 }}
+                      onClick={handleInsertIntoReply}
                     >
-                      <IconCopy size={14} stroke={1.5} />
-                      <span>{copiedDraft ? 'Copied to Reply Box' : 'Copy to Reply Box'}</span>
+                      {insertedDraft ? (
+                        <IconCheck size={15} stroke={1.5} />
+                      ) : (
+                        <IconMessageForward size={15} stroke={1.5} />
+                      )}
+                      <span>
+                        {insertedDraft ? 'Inserted into Reply' : 'Insert into Reply'}
+                      </span>
                     </button>
                   </div>
 
@@ -531,7 +589,7 @@ export function SupportDeskDetailPage() {
 
                     <ul className="nba-list">
                       {analysis.nextBestActions.map((action, idx) => {
-                        const route = resolveActionRoute(action.actionType)
+                        const actionControl = renderActionControl(action.actionType)
                         return (
                           <li key={`${action.title}-${idx}`} className="nba-item">
                             <div className="nba-top">
@@ -543,15 +601,8 @@ export function SupportDeskDetailPage() {
                               </span>
                             </div>
                             <p className="nba-rationale">{action.rationale}</p>
-                            {route && (
-                              <button
-                                type="button"
-                                className="text-link-button"
-                                style={{ marginTop: 4, color: 'var(--accent-lime)' }}
-                                onClick={() => navigate(route)}
-                              >
-                                Open Application Review
-                              </button>
+                            {actionControl && (
+                              <div className="action-row-inline">{actionControl}</div>
                             )}
                           </li>
                         )
@@ -560,7 +611,7 @@ export function SupportDeskDetailPage() {
                   </div>
 
                   <div className="insights-footer tabular-nums">
-                    <span>Analyzed {formatDateTime(analysis.analyzedAt)}</span>
+                    <span>Analyzed {formatIndianDateTime(analysis.analyzedAt)}</span>
                     <span>
                       {analysis.modelProvider === 'local-fallback'
                         ? 'Local Dev Fallback'
