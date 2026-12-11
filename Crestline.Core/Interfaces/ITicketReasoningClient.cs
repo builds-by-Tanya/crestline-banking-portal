@@ -20,7 +20,8 @@ public sealed record TicketReasoningInput(
     string? ApplicationStatus,
     SentimentLabel Sentiment,
     ResponseTone Tone,
-    IReadOnlyList<TicketMessageContext> Messages
+    IReadOnlyList<TicketMessageContext> Messages,
+    decimal? ApplicationRequestedAmount = null
 );
 
 public sealed record TicketReasoningOutput(

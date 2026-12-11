@@ -156,4 +156,23 @@ public sealed class ApplicationReviewTests
                 UserRole.Admin,
                 new UpdateApplicationStatusRequest(targetStatus, "Attempted override")));
     }
+
+    [Fact]
+    public void BuildEmailContent_WithRequestedAmount_FormatsIndianRupees()
+    {
+        var payload = new DecisionEmailPayload(
+            "maya@example.com",
+            "Maya Patel",
+            "CRB-2026-DEMO1",
+            "Fixed-Rate Personal Loan",
+            ApplicationStatus.Approved,
+            "Approved for disbursement.",
+            250000m);
+
+        var (subject, textBody, htmlBody) = AwsNotificationSender.BuildEmailContent(payload);
+
+        Assert.Contains("CRB-2026-DEMO1", subject);
+        Assert.Contains("₹2,50,000.00 (INR)", textBody);
+        Assert.Contains("₹2,50,000.00 (INR)", htmlBody);
+    }
 }

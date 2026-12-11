@@ -96,8 +96,11 @@ public sealed class SupportAiTests
             ResponseTone.DeEscalation,
             [
                 new TicketMessageContext("Customer", "Still pending after 5 days.", DateTime.UtcNow)
-            ]));
+            ],
+            250000m));
 
+        Assert.Contains("₹2,50,000", output.Summary);
+        Assert.Contains("₹2,50,000", output.SuggestedResponse);
         Assert.Contains("apologize for the delay", output.SuggestedResponse);
         Assert.Contains(output.NextBestActions, a => a.ActionType == "VerifyKyc");
         Assert.Equal("local-fallback", output.ModelProvider);

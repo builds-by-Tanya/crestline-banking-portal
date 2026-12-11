@@ -246,7 +246,7 @@ export function ProfilePage() {
                     className="tabular-nums"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="+1 (555) 234-5678"
+                    placeholder="+91 98765 43210"
                     required
                   />
                   {fieldErrors.PhoneNumber?.[0] && (
@@ -282,7 +282,7 @@ export function ProfilePage() {
                     type="text"
                     value={addressLine1}
                     onChange={(e) => setAddressLine1(e.target.value)}
-                    placeholder="450 Market Street, Suite 400"
+                    placeholder="42 MG Road, Indiranagar"
                     required
                   />
                   {fieldErrors.AddressLine1?.[0] && (
@@ -349,17 +349,23 @@ export function ProfilePage() {
                 </div>
 
                 <div className="field">
-                  <label htmlFor="prof-income">Annual gross income (USD)</label>
-                  <input
-                    id="prof-income"
-                    type="number"
-                    min="0"
-                    step="100"
-                    className="tabular-nums"
-                    value={annualIncome}
-                    onChange={(e) => setAnnualIncome(e.target.value)}
-                    required
-                  />
+                  <label htmlFor="prof-income">Annual Income (INR)</label>
+                  <div className="input-prefix-wrap">
+                    <span className="input-prefix-symbol" aria-hidden="true">
+                      ₹
+                    </span>
+                    <input
+                      id="prof-income"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      className="tabular-nums"
+                      value={annualIncome}
+                      onChange={(e) => setAnnualIncome(e.target.value)}
+                      placeholder="600000"
+                      required
+                    />
+                  </div>
                   {fieldErrors.AnnualIncome?.[0] && (
                     <span className="field-error">{fieldErrors.AnnualIncome[0]}</span>
                   )}

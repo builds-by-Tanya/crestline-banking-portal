@@ -5,6 +5,7 @@ using Amazon.SimpleEmail.Model;
 using Amazon.SimpleNotificationService;
 using Amazon.SimpleNotificationService.Model;
 using Crestline.Core.Enums;
+using Crestline.Core.Formatting;
 using Crestline.Core.Interfaces;
 using Crestline.Core.Options;
 using Microsoft.Extensions.Logging;
@@ -74,6 +75,8 @@ public sealed class AwsNotificationSender(
                     eventType,
                     referenceNumber = payload.ReferenceNumber,
                     productName = payload.ProductName,
+                    requestedAmount = payload.RequestedAmount,
+                    currency = "INR",
                     decision = payload.Decision.ToString(),
                     decisionNotes = payload.DecisionNotes,
                     recipientEmail = payload.RecipientEmail,
@@ -114,10 +117,17 @@ public sealed class AwsNotificationSender(
         var notesSection = string.IsNullOrWhiteSpace(payload.DecisionNotes)
             ? "No additional reviewer notes were provided."
             : payload.DecisionNotes.Trim();
+        var formattedAmount = payload.RequestedAmount.HasValue
+            ? InrFormatter.Format(payload.RequestedAmount.Value, includeDecimals: true)
+            : null;
+        var amountLine = formattedAmount is not null
+            ? $"Requested Amount: {formattedAmount} (INR)\n"
+            : string.Empty;
 
         var textBody =
             $"Hello {payload.RecipientName},\n\n" +
             $"Your application {payload.ReferenceNumber} for {payload.ProductName} has been {decisionLabel.ToLowerInvariant()}.\n\n" +
+            amountLine +
             $"Decision: {decisionLabel}\n" +
             $"Reviewer Notes: {notesSection}\n\n" +
             "You can view the full timeline in the Crestline Banking Customer Portal.\n\n" +
@@ -127,6 +137,9 @@ public sealed class AwsNotificationSender(
         var encodedRef = WebUtility.HtmlEncode(payload.ReferenceNumber);
         var encodedProduct = WebUtility.HtmlEncode(payload.ProductName);
         var encodedNotes = WebUtility.HtmlEncode(notesSection);
+        var amountRow = formattedAmount is not null
+            ? $"<tr><td style=\"padding:8px 12px;border-bottom:1px solid #E2E8F0;color:#475569;\">Requested Amount</td><td style=\"padding:8px 12px;border-bottom:1px solid #E2E8F0;\">{WebUtility.HtmlEncode(formattedAmount)} (INR)</td></tr>"
+            : string.Empty;
 
         var htmlBody =
             $"<div style=\"font-family:Arial,sans-serif;color:#0F172A;line-height:1.5;max-width:560px;\">" +
@@ -135,6 +148,7 @@ public sealed class AwsNotificationSender(
             $"<table style=\"border-collapse:collapse;margin:16px 0;width:100%;border:1px solid #E2E8F0;\">" +
             $"<tr><td style=\"padding:8px 12px;border-bottom:1px solid #E2E8F0;color:#475569;width:140px;\">Reference</td><td style=\"padding:8px 12px;border-bottom:1px solid #E2E8F0;font-family:monospace;\">{encodedRef}</td></tr>" +
             $"<tr><td style=\"padding:8px 12px;border-bottom:1px solid #E2E8F0;color:#475569;\">Product</td><td style=\"padding:8px 12px;border-bottom:1px solid #E2E8F0;\">{encodedProduct}</td></tr>" +
+            amountRow +
             $"<tr><td style=\"padding:8px 12px;border-bottom:1px solid #E2E8F0;color:#475569;\">Decision</td><td style=\"padding:8px 12px;border-bottom:1px solid #E2E8F0;\">{decisionLabel}</td></tr>" +
             $"<tr><td style=\"padding:8px 12px;color:#475569;\">Notes</td><td style=\"padding:8px 12px;\">{encodedNotes}</td></tr>" +
             $"</table>" +

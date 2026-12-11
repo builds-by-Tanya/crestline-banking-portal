@@ -9,6 +9,7 @@ import {
 import { Header } from '../components/Header'
 import { PillButton } from '../components/PillButton'
 import { applicationsApi, profileApi } from '../lib/api'
+import { formatINR } from '../lib/currency'
 import {
   ApiError,
   type ApplicationStatus,
@@ -31,12 +32,7 @@ const KYC_LABELS: Record<KycStatus, string> = {
 }
 
 function formatAmount(amount: number | null): string {
-  if (amount === null || amount === undefined) return '—'
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 2,
-  }).format(amount)
+  return formatINR(amount)
 }
 
 function formatDate(iso: string): string {

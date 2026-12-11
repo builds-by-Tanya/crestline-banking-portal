@@ -149,6 +149,7 @@ public sealed class SupportAiAssistantService(
             ticket.ProductApplication?.Status.ToString(),
             sentiment,
             tone,
-            messages);
+            messages,
+            ticket.ProductApplication?.RequestedAmount);
     }
 }

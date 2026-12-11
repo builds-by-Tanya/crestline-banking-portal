@@ -73,7 +73,9 @@ public sealed partial class ProfileService(AppDbContext dbContext) : IProfileSer
             errors["EmploymentStatus"] = ["Employment status is required."];
 
         if (request.AnnualIncome < 0)
-            errors["AnnualIncome"] = ["Annual income cannot be negative."];
+            errors["AnnualIncome"] = ["Annual income (INR) cannot be negative."];
+        else if (request.AnnualIncome > 1_000_000_000m)
+            errors["AnnualIncome"] = ["Annual income exceeds the supported INR threshold."];
 
         if (errors.Count > 0)
             throw new DomainValidationException("Profile validation failed.", errors);

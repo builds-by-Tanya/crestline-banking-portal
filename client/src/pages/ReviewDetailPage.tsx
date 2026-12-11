@@ -11,6 +11,7 @@ import {
 import { Header } from '../components/Header'
 import { useAuth } from '../context/AuthContext'
 import { kycApi, reviewApi } from '../lib/api'
+import { formatINR } from '../lib/currency'
 import {
   ApiError,
   type ApplicationStatus,
@@ -34,11 +35,7 @@ const DELIVERY_LABELS: Record<EmailDeliveryStatus, string> = {
 
 function formatAmount(amount: number | null): string {
   if (amount === null || amount === undefined) return 'N/A'
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 2,
-  }).format(amount)
+  return formatINR(amount)
 }
 
 function formatDateTime(iso: string): string {
