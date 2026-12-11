@@ -1,7 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { IconAlertCircle, IconUserPlus } from '@tabler/icons-react'
+import {
+  IconAlertCircle,
+  IconArrowLeft,
+  IconFileCheck,
+  IconShieldLock,
+  IconTimeline,
+} from '@tabler/icons-react'
 import crestlineMark from '../assets/crestline-mark.svg'
+import { BankingCard } from '../components/BankingCardFan'
+import { PillButton } from '../components/PillButton'
 import { useAuth } from '../context/AuthContext'
 import { ApiError } from '../types/api'
 
@@ -81,120 +89,171 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="auth-shell">
-      <div className="auth-card auth-card-wide">
-        <div className="auth-brand">
-          <img src={crestlineMark} alt="Crestline Banking" className="brand-mark" />
+    <div className="auth-split-shell">
+      <aside className="auth-showcase">
+        <div className="section-header-inline">
+          <Link to="/" className="brand">
+            <img src={crestlineMark} alt="Crestline" className="brand-mark" />
+            <span>Crestline</span>
+          </Link>
+          <Link to="/" className="secondary-button link-button">
+            <IconArrowLeft size={14} stroke={1.5} />
+            <span>Overview</span>
+          </Link>
+        </div>
+
+        <div className="auth-showcase-body">
           <div>
-            <h1 className="auth-title">Open a customer account</h1>
-            <p className="auth-subtitle">Complete your credentials to begin profile onboarding</p>
+            <span className="auth-showcase-eyebrow">NEW CUSTOMER ONBOARDING</span>
+            <h2 className="auth-showcase-heading">
+              Open your profile and apply across five retail banking products.
+            </h2>
           </div>
+
+          <div className="auth-showcase-card-wrap">
+            <BankingCard
+              name="Crestline Cashback"
+              tierLabel="REWARDS CREDIT"
+              maskedNumber="4532 •••• •••• 8814"
+              rateLabel="18.99% APR"
+              variant="cashback"
+              className="auth-showcase-card"
+            />
+          </div>
+
+          <ul className="auth-facts">
+            <li className="auth-fact-item">
+              <IconShieldLock size={16} stroke={1.5} className="auth-fact-icon" />
+              <span>Password hashed with BCrypt and verified server-side</span>
+            </li>
+            <li className="auth-fact-item">
+              <IconFileCheck size={16} stroke={1.5} className="auth-fact-icon" />
+              <span>Upload Passport, National ID, or Address Proof after sign-up</span>
+            </li>
+            <li className="auth-fact-item">
+              <IconTimeline size={16} stroke={1.5} className="auth-fact-icon" />
+              <span>Track underwriting decisions and support cases in real time</span>
+            </li>
+          </ul>
         </div>
 
-        {error && (
-          <div className="alert alert-error" role="alert">
-            <IconAlertCircle size={16} stroke={1.5} />
-            <span>{error}</span>
-          </div>
-        )}
+        <div className="meta-timestamp">Crestline Banking Portal</div>
+      </aside>
 
-        <form className="form-stack" onSubmit={handleSubmit} noValidate>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="reg-first-name">First name</label>
-              <input
-                id="reg-first-name"
-                type="text"
-                autoComplete="given-name"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="reg-last-name">Last name</label>
-              <input
-                id="reg-last-name"
-                type="text"
-                autoComplete="family-name"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                required
-              />
+      <main className="auth-form-pane">
+        <div className="auth-card auth-card-wide">
+          <div className="auth-brand">
+            <img src={crestlineMark} alt="Crestline Banking" className="brand-mark" />
+            <div>
+              <h1 className="auth-title">Open a customer account</h1>
+              <p className="auth-subtitle">Complete your credentials to begin profile onboarding</p>
             </div>
           </div>
 
-          <div className="field">
-            <label htmlFor="reg-email">Email address</label>
-            <input
-              id="reg-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              required
-            />
-            {fieldErrors.Email?.[0] && (
-              <span className="field-error">{fieldErrors.Email[0]}</span>
-            )}
-          </div>
+          {error && (
+            <div className="alert alert-error" role="alert">
+              <IconAlertCircle size={16} stroke={1.5} />
+              <span>{error}</span>
+            </div>
+          )}
 
-          <div className="field">
-            <label htmlFor="reg-phone">Phone number</label>
-            <input
-              id="reg-phone"
-              type="tel"
-              autoComplete="tel"
-              className="tabular-nums"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="+1 (555) 234-5678"
-              required
-            />
-            {fieldErrors.PhoneNumber?.[0] && (
-              <span className="field-error">{fieldErrors.PhoneNumber[0]}</span>
-            )}
-          </div>
+          <form className="form-stack" onSubmit={handleSubmit} noValidate>
+            <div className="form-row">
+              <div className="field">
+                <label htmlFor="reg-first-name">First name</label>
+                <input
+                  id="reg-first-name"
+                  type="text"
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                />
+              </div>
 
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="reg-password">Password</label>
-              <input
-                id="reg-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min 8 chars, mixed case + number"
-                required
-              />
+              <div className="field">
+                <label htmlFor="reg-last-name">Last name</label>
+                <input
+                  id="reg-last-name"
+                  type="text"
+                  autoComplete="family-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  required
+                />
+              </div>
             </div>
 
             <div className="field">
-              <label htmlFor="reg-confirm">Confirm password</label>
+              <label htmlFor="reg-email">Email address</label>
               <input
-                id="reg-confirm"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                id="reg-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
                 required
               />
+              {fieldErrors.Email?.[0] && (
+                <span className="field-error">{fieldErrors.Email[0]}</span>
+              )}
             </div>
+
+            <div className="field">
+              <label htmlFor="reg-phone">Phone number</label>
+              <input
+                id="reg-phone"
+                type="tel"
+                autoComplete="tel"
+                className="tabular-nums"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="+1 (555) 234-5678"
+                required
+              />
+              {fieldErrors.PhoneNumber?.[0] && (
+                <span className="field-error">{fieldErrors.PhoneNumber[0]}</span>
+              )}
+            </div>
+
+            <div className="form-row">
+              <div className="field">
+                <label htmlFor="reg-password">Password</label>
+                <input
+                  id="reg-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Min 8 chars, mixed case + number"
+                  required
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="reg-confirm">Confirm password</label>
+                <input
+                  id="reg-confirm"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <PillButton type="submit" variant="primary" fullWidth disabled={submitting}>
+              {submitting ? 'Creating account...' : 'Create account'}
+            </PillButton>
+          </form>
+
+          <div className="auth-footer">
+            <span>Already registered?</span> <Link to="/login">Sign in</Link>
           </div>
-
-          <button type="submit" className="primary-button full-width" disabled={submitting}>
-            <IconUserPlus size={15} stroke={1.5} />
-            <span>{submitting ? 'Creating account...' : 'Create account'}</span>
-          </button>
-        </form>
-
-        <div className="auth-footer">
-          <span>Already registered?</span> <Link to="/login">Sign in</Link>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

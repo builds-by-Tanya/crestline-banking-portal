@@ -554,7 +554,7 @@ export function SupportDeskDetailPage() {
                               <button
                                 type="button"
                                 className="text-link-button"
-                                style={{ marginTop: 4, color: 'var(--color-accent)' }}
+                                style={{ marginTop: 4, color: 'var(--accent-lime)' }}
                                 onClick={() => navigate(route)}
                               >
                                 Open Application Review

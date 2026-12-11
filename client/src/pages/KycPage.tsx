@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type DragEvent, type FormEvent } from 'react'
 import {
   IconAlertCircle,
   IconCheck,
@@ -68,6 +68,7 @@ export function KycPage() {
   const [documentType, setDocumentType] = useState<KycDocumentType>('Passport')
   const [applicationId, setApplicationId] = useState('')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [dragActive, setDragActive] = useState(false)
   const [inputKey, setInputKey] = useState(0)
 
   const [uploading, setUploading] = useState(false)
@@ -125,6 +126,23 @@ export function KycPage() {
     }
 
     setSelectedFile(file)
+  }
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    if (!dragActive) setDragActive(true)
+  }
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    setDragActive(false)
+  }
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    setDragActive(false)
+    const droppedFile = event.dataTransfer.files?.[0] ?? null
+    handleFileChange(droppedFile)
   }
 
   const handleUpload = async (event: FormEvent) => {
@@ -252,7 +270,12 @@ export function KycPage() {
 
               <div className="field">
                 <label htmlFor="kyc-file-input">Document file</label>
-                <div className="file-dropzone">
+                <div
+                  className={`file-dropzone ${dragActive ? 'drag-active' : ''}`}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                >
                   <input
                     key={inputKey}
                     id="kyc-file-input"
@@ -260,8 +283,8 @@ export function KycPage() {
                     accept=".pdf,.jpg,.jpeg,.png"
                     onChange={(e) => handleFileChange(e.target.files?.[0] ?? null)}
                   />
-                  <p className="dropzone-hint">
-                    PDF, JPG, or PNG up to 5 MB
+                  <p className="dropzone-hint tabular-nums">
+                    PDF, JPG, PNG &middot; Max 5 MB
                     {selectedFile && (
                       <span className="selected-file tabular-nums">
                         {' '}

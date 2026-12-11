@@ -118,9 +118,9 @@ export function Header() {
   return (
     <header className="top-header">
       <div className="header-left">
-        <NavLink to={isSupportStaff ? '/review' : '/products'} className="brand">
+        <NavLink to="/" className="brand">
           <img src={crestlineMark} alt="Crestline Banking" className="brand-mark" />
-          <span>Crestline Banking</span>
+          <span>Crestline</span>
         </NavLink>
 
         {user && (

@@ -23,9 +23,9 @@ export function NotFoundPage() {
           <p className="page-subtitle" style={{ marginTop: 6, marginBottom: 18 }}>
             The requested route does not exist or has been moved.
           </p>
-          <Link to={user ? homePath : '/login'} className="primary-button link-button">
+          <Link to={user ? homePath : '/'} className="primary-button link-button">
             <IconArrowLeft size={15} stroke={1.5} />
-            <span>{user ? 'Return to dashboard' : 'Go to sign in'}</span>
+            <span>{user ? 'Return to dashboard' : 'Return to overview'}</span>
           </Link>
         </section>
       </main>
