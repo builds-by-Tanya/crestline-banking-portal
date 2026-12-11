@@ -32,10 +32,12 @@ public sealed class AuthService(
         if (string.IsNullOrWhiteSpace(lastName))
             errors["LastName"] = ["Last name is required."];
 
-        var emailCheck = emailDomainValidator.ValidateCustomerEmail(request.Email);
+        var emailCheck = await emailDomainValidator.ValidateCustomerEmailAsync(
+            request.Email,
+            cancellationToken);
         var email = emailCheck.NormalizedEmail;
         if (!emailCheck.IsValid)
-            errors["Email"] = [emailCheck.ErrorMessage ?? "Enter a valid official email address."];
+            errors["Email"] = [emailCheck.ErrorMessage ?? "Enter a valid personal or official email address."];
 
         if (!IndianContactValidator.TryNormalizeMobile(phone, out var normalizedPhone))
             errors["PhoneNumber"] = [IndianContactValidator.MobileErrorMessage];
