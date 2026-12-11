@@ -325,14 +325,14 @@ public static class DatabaseSeeder
 
             if (loanProduct is not null)
             {
-                var createdAppAt = DateTime.UtcNow.AddDays(-2);
+                var createdAppAt = DateTime.UtcNow.AddDays(-4);
                 loanApp = new ProductApplication
                 {
                     Id = Guid.NewGuid(),
                     ReferenceNumber = "CRB-2026-DEMO1",
                     UserId = customer.Id,
                     BankingProductId = loanProduct.Id,
-                    RequestedAmount = 250000m,
+                    RequestedAmount = 350000m,
                     Purpose = "Home electrical panel and inverter upgrade",
                     Status = ApplicationStatus.UnderReview,
                     SubmittedAt = createdAppAt,
@@ -361,11 +361,60 @@ public static class DatabaseSeeder
                 }
             }
         }
-        else if (loanApp.RequestedAmount == 12000m)
+        else if (loanApp.RequestedAmount is 12000m or 250000m)
         {
-            loanApp.RequestedAmount = 250000m;
+            loanApp.RequestedAmount = 350000m;
             loanApp.UpdatedAt = DateTime.UtcNow;
             await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var cardApp = await dbContext.ProductApplications
+            .OrderByDescending(a => a.SubmittedAt)
+            .FirstOrDefaultAsync(a => a.UserId == customer.Id && a.ReferenceNumber == "CRB-2026-DEMO2", cancellationToken);
+
+        if (cardApp is null)
+        {
+            var cardProduct = await dbContext.BankingProducts
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Code == "CC-CASH", cancellationToken);
+
+            if (cardProduct is not null)
+            {
+                var createdCardAt = DateTime.UtcNow.AddDays(-2);
+                cardApp = new ProductApplication
+                {
+                    Id = Guid.NewGuid(),
+                    ReferenceNumber = "CRB-2026-DEMO2",
+                    UserId = customer.Id,
+                    BankingProductId = cardProduct.Id,
+                    RequestedAmount = 150000m,
+                    Purpose = "Monthly retail and travel expenses",
+                    Status = ApplicationStatus.UnderReview,
+                    SubmittedAt = createdCardAt,
+                    UpdatedAt = createdCardAt
+                };
+
+                var refExists = await dbContext.ProductApplications
+                    .AsNoTracking()
+                    .AnyAsync(a => a.ReferenceNumber == cardApp.ReferenceNumber, cancellationToken);
+
+                if (!refExists)
+                {
+                    dbContext.ProductApplications.Add(cardApp);
+                    dbContext.ApplicationStatusHistory.Add(new ApplicationStatusHistory
+                    {
+                        Id = Guid.NewGuid(),
+                        ProductApplicationId = cardApp.Id,
+                        FromStatus = null,
+                        ToStatus = ApplicationStatus.Submitted,
+                        ChangedByUserId = customer.Id,
+                        ChangedByRole = UserRole.Customer.ToString(),
+                        Notes = "Credit card application submitted by customer.",
+                        ChangedAt = createdCardAt
+                    });
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                }
+            }
         }
 
         var baseTime = DateTime.UtcNow;
@@ -377,9 +426,9 @@ public static class DatabaseSeeder
                 TicketNumber = "SUP-2026-10001",
                 CustomerUserId = customer.Id,
                 ProductApplicationId = loanApp?.Id,
-                Subject = "KYC passport document still pending after 5 business days",
+                Subject = "KYC document still pending after 4 days for ₹3,50,000 Personal Loan",
                 Category = TicketCategory.KycVerification,
-                Priority = TicketPriority.High,
+                Priority = TicketPriority.Urgent,
                 Status = TicketStatus.Open,
                 CreatedAt = baseTime.AddHours(-18),
                 UpdatedAt = baseTime.AddHours(-18),
@@ -390,7 +439,7 @@ public static class DatabaseSeeder
                         Id = Guid.NewGuid(),
                         SenderUserId = customer.Id,
                         SenderRole = UserRole.Customer.ToString(),
-                        Body = "I uploaded my passport 5 business days ago and my KYC status is still Pending. Nothing has moved and I need this verified before Friday so my ₹2,50,000 loan application does not stall. Can someone check what is holding it up?",
+                        Body = "I uploaded my KYC document 4 days ago for my ₹3,50,000 Fixed-Rate Personal Loan application and nothing has moved. This delay is frustrating and my loan disbursal is stalled. Can someone verify what is holding it up urgently?",
                         IsInternalNote = false,
                         CreatedAt = baseTime.AddHours(-18)
                     }
@@ -401,8 +450,8 @@ public static class DatabaseSeeder
                 Id = Guid.NewGuid(),
                 TicketNumber = "SUP-2026-10002",
                 CustomerUserId = customer.Id,
-                ProductApplicationId = loanApp?.Id,
-                Subject = "Personal loan disbursement timeline after approval",
+                ProductApplicationId = cardApp?.Id ?? loanApp?.Id,
+                Subject = "Crestline Cashback Credit Card approval decision & limit confirmation",
                 Category = TicketCategory.ApplicationStatus,
                 Priority = TicketPriority.Normal,
                 Status = TicketStatus.InProgress,
@@ -415,7 +464,7 @@ public static class DatabaseSeeder
                         Id = Guid.NewGuid(),
                         SenderUserId = customer.Id,
                         SenderRole = UserRole.Customer.ToString(),
-                        Body = "Hello, I submitted a Fixed-Rate Personal Loan application for ₹2,50,000 toward home electrical work. Could you share how many business days NEFT/RTGS disbursement typically takes once underwriting finishes?",
+                        Body = "Thanks for the smooth KYC upload experience, though I have been waiting a few days on my Crestline Cashback Card (₹1,50,000 requested limit). Could you confirm when the approval decision and final credit limit confirmation will arrive?",
                         IsInternalNote = false,
                         CreatedAt = baseTime.AddHours(-10)
                     }
@@ -427,7 +476,7 @@ public static class DatabaseSeeder
                 TicketNumber = "SUP-2026-10003",
                 CustomerUserId = customer.Id,
                 ProductApplicationId = null,
-                Subject = "Clarification on Core Savings Account 4.15% p.a. interest",
+                Subject = "12-Month Fixed Deposit interest payout options on ₹1,50,000",
                 Category = TicketCategory.ProductInquiry,
                 Priority = TicketPriority.Low,
                 Status = TicketStatus.Open,
@@ -440,7 +489,7 @@ public static class DatabaseSeeder
                         Id = Guid.NewGuid(),
                         SenderUserId = customer.Id,
                         SenderRole = UserRole.Customer.ToString(),
-                        Body = "Hi team, I am considering opening a Core Savings Account alongside a ₹50,000 12-Month Fixed Deposit. Does the 4.15% p.a. rate apply to the entire savings balance from day one with zero minimum balance?",
+                        Body = "Thank you for the helpful onboarding experience so far. I am pleased with the portal and would like to open a 12-Month Fixed Deposit for ₹1,50,000 at 7.10% p.a. Could you clarify whether interest can be paid quarterly or cumulatively at maturity?",
                         IsInternalNote = false,
                         CreatedAt = baseTime.AddHours(-4)
                     }
@@ -452,6 +501,37 @@ public static class DatabaseSeeder
         if (newTickets.Count > 0)
         {
             dbContext.SupportTickets.AddRange(newTickets);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var existingSampleTickets = await dbContext.SupportTickets
+            .Include(t => t.Messages)
+            .Include(t => t.AiAnalysis)
+            .Where(t => t.TicketNumber == "SUP-2026-10001" ||
+                        t.TicketNumber == "SUP-2026-10002" ||
+                        t.TicketNumber == "SUP-2026-10003")
+            .ToListAsync(cancellationToken);
+
+        var syncedTickets = false;
+        foreach (var existing in existingSampleTickets)
+        {
+            if (existing.AiAnalysis is not null || existing.Messages.Count != 1)
+                continue;
+
+            var target = sampleTickets.FirstOrDefault(s => s.TicketNumber == existing.TicketNumber);
+            if (target is null || existing.Subject == target.Subject)
+                continue;
+
+            existing.Subject = target.Subject;
+            existing.Category = target.Category;
+            existing.Priority = target.Priority;
+            existing.ProductApplicationId = target.ProductApplicationId;
+            existing.Messages.First().Body = target.Messages.First().Body;
+            syncedTickets = true;
+        }
+
+        if (syncedTickets)
+        {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
     }

@@ -10,12 +10,14 @@ public sealed class LocalSupportAiFallbackService : ISentimentAnalyzer, ITicketR
     private static readonly string[] NegativeTerms =
     [
         "frustrated", "angry", "delay", "delayed", "waiting", "stall", "stuck",
-        "pending", "problem", "issue", "broken", "unable", "failed", "still", "days ago"
+        "pending", "problem", "issue", "broken", "unable", "failed", "still",
+        "days ago", "days", "urgent", "unacceptable", "no response", "disappointed"
     ];
 
     private static readonly string[] PositiveTerms =
     [
-        "thank", "thanks", "appreciate", "helpful", "great", "smooth", "clear", "pleased"
+        "thank", "thanks", "appreciate", "helpful", "great", "smooth", "clear",
+        "pleased", "satisfied", "excellent", "happy", "glad"
     ];
 
     public Task<SentimentResult> AnalyzeAsync(
@@ -28,19 +30,24 @@ public sealed class LocalSupportAiFallbackService : ISentimentAnalyzer, ITicketR
 
         if (negHits > 0 && posHits > 0)
         {
-            return Task.FromResult(new SentimentResult(SentimentLabel.Mixed, 0.2800m, 0.4200m, 0.1200m, 0.1800m));
+            return Task.FromResult(new SentimentResult(SentimentLabel.Mixed, 0.2800m, 0.3400m, 0.1400m, 0.2400m));
         }
 
         if (negHits >= 2)
         {
-            var neg = Math.Min(0.8800m, 0.5600m + negHits * 0.0600m);
+            var neg = Math.Min(0.8800m, 0.5800m + negHits * 0.0500m);
             var neu = decimal.Round(1m - neg - 0.0400m, 4);
             return Task.FromResult(new SentimentResult(SentimentLabel.Negative, 0.0200m, neg, neu, 0.0200m));
         }
 
         if (posHits >= 1 && negHits == 0)
         {
-            return Task.FromResult(new SentimentResult(SentimentLabel.Positive, 0.7400m, 0.0300m, 0.2100m, 0.0200m));
+            return Task.FromResult(new SentimentResult(SentimentLabel.Positive, 0.7800m, 0.0200m, 0.1800m, 0.0200m));
+        }
+
+        if (negHits == 1)
+        {
+            return Task.FromResult(new SentimentResult(SentimentLabel.Mixed, 0.1200m, 0.3100m, 0.3900m, 0.1800m));
         }
 
         return Task.FromResult(new SentimentResult(SentimentLabel.Neutral, 0.1100m, 0.0900m, 0.7700m, 0.0300m));
@@ -94,11 +101,11 @@ public sealed class LocalSupportAiFallbackService : ISentimentAnalyzer, ITicketR
             : $"application {input.ApplicationReferenceNumber} ({input.ApplicationProductName}{amountSuffix})";
 
         var kycClause = input.CustomerKycStatus == "Pending"
-            ? "Your uploaded verification documents are currently in our review queue, and our compliance team is inspecting them in order of receipt."
+            ? "Your uploaded KYC documents are currently in our verification queue and are being reviewed in order of receipt."
             : $"Your current KYC status is recorded as {input.CustomerKycStatus}.";
 
         var productGuidance = string.Equals(input.Category, "ProductInquiry", StringComparison.OrdinalIgnoreCase)
-            ? "For reference, our Core Savings Account requires ₹0 minimum balance (4.15% p.a.) and our 12-Month Fixed Deposit starts at ₹10,000 (7.10% p.a.). "
+            ? "For our 12-Month Fixed Deposit (7.10% p.a., minimum ₹10,000, such as ₹1,50,000), interest can be opted for quarterly payout or cumulative payout at maturity, and Core Savings earns 4.15% p.a. with ₹0 minimum balance. "
             : string.Empty;
 
         return input.Tone switch
@@ -106,14 +113,14 @@ public sealed class LocalSupportAiFallbackService : ISentimentAnalyzer, ITicketR
             ResponseTone.Concise =>
                 $"Hello {firstName},\n\n" +
                 $"Thank you for contacting Crestline Banking regarding {appRef}. {kycClause} {productGuidance}" +
-                "We are reviewing your case details now and will notify you in the portal as soon as an update is recorded.\n\n" +
+                "We are reviewing your case details now and will post an update in your portal as soon as the review step finishes.\n\n" +
                 "Regards,\nCrestline Support",
 
             ResponseTone.DeEscalation =>
                 $"Hello {firstName},\n\n" +
                 $"Thank you for bringing this to our attention, and we apologize for the delay and inconvenience regarding {appRef}. " +
-                $"{kycClause} {productGuidance}I have prioritized a review of your case so we can confirm whether any additional documentation is needed or move your review forward promptly. " +
-                "We will follow up directly as soon as the review step is complete.\n\n" +
+                $"{kycClause} {productGuidance}I have prioritized a review of your case so we can confirm whether any additional documentation is needed and move your application review forward promptly without promising an unapproved outcome. " +
+                "We will update you directly as soon as the underwriting check is complete.\n\n" +
                 "Sincerely,\nCrestline Support",
 
             _ =>
@@ -132,17 +139,20 @@ public sealed class LocalSupportAiFallbackService : ISentimentAnalyzer, ITicketR
         if (input.CustomerKycStatus is "Pending" or "NotSubmitted")
         {
             actions.Add(new NextBestActionDto(
-                "Inspect customer KYC submissions",
-                $"Customer KYC status is {input.CustomerKycStatus}; review uploaded identity documents before final decisioning.",
+                "Verify customer KYC submissions",
+                $"Customer KYC status is {input.CustomerKycStatus}; inspect uploaded identity documents before final credit decisioning.",
                 "VerifyKyc",
                 "High"));
         }
 
         if (!string.IsNullOrWhiteSpace(input.ApplicationReferenceNumber))
         {
+            var amountSuffix = input.ApplicationRequestedAmount.HasValue
+                ? $" ({InrFormatter.Format(input.ApplicationRequestedAmount.Value)})"
+                : string.Empty;
             actions.Add(new NextBestActionDto(
-                "Open linked application review",
-                $"Check underwriting notes and status history for {input.ApplicationReferenceNumber} ({input.ApplicationStatus}).",
+                "Open underwriting review",
+                $"Check underwriting notes and status history for {input.ApplicationReferenceNumber}{amountSuffix} ({input.ApplicationStatus}).",
                 "ReviewApplication",
                 input.Sentiment == SentimentLabel.Negative ? "High" : "Medium"));
         }
@@ -150,16 +160,16 @@ public sealed class LocalSupportAiFallbackService : ISentimentAnalyzer, ITicketR
         if (input.Sentiment == SentimentLabel.Negative)
         {
             actions.Add(new NextBestActionDto(
-                "Escalate stalled verification item",
-                "Negative sentiment detected due to wait time; flag for priority underwriting queue.",
-                "EscalateUnderwriting",
+                "Escalate ticket priority",
+                "Negative sentiment detected due to verification wait time; mark case Urgent and alert underwriting.",
+                "EscalatePriority",
                 "High"));
         }
 
         actions.Add(new NextBestActionDto(
-            "Send clear status update to customer",
-            "Confirm current review status and avoid guaranteeing an exact approval outcome.",
-            "SendStatusUpdate",
+            "Mark waiting on customer or send update",
+            "Share clear handling status with the customer without guaranteeing approval or disbursement.",
+            "UpdateStatus",
             "Medium"));
 
         return actions.Take(4).ToList();
