@@ -16,6 +16,7 @@ public static class DatabaseSeeder
 
         await EnsureInternalUserAsync(
             dbContext,
+            "support@crestlinebank.in",
             "support@crestlinebank.example.com",
             "Crestline",
             "Support",
@@ -30,6 +31,7 @@ public static class DatabaseSeeder
 
         await EnsureInternalUserAsync(
             dbContext,
+            "admin@crestlinebank.in",
             "admin@crestlinebank.example.com",
             "System",
             "Admin",
@@ -158,6 +160,7 @@ public static class DatabaseSeeder
     private static async Task EnsureInternalUserAsync(
         AppDbContext dbContext,
         string email,
+        string legacyEmail,
         string firstName,
         string lastName,
         UserRole role,
@@ -171,10 +174,16 @@ public static class DatabaseSeeder
     {
         var existingUser = await dbContext.Users
             .Include(u => u.Profile)
-            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Email == email || u.Email == legacyEmail, cancellationToken);
 
         if (existingUser is not null)
         {
+            var changed = false;
+            if (!string.Equals(existingUser.Email, email, StringComparison.OrdinalIgnoreCase))
+            {
+                existingUser.Email = email;
+                changed = true;
+            }
             if (existingUser.Profile is not null &&
                 (existingUser.Profile.PhoneNumber is "+10000000000" or "+910000000000" ||
                  string.IsNullOrWhiteSpace(existingUser.Profile.PostalCode)))
@@ -185,6 +194,10 @@ public static class DatabaseSeeder
                 existingUser.Profile.State = state;
                 existingUser.Profile.PostalCode = postalCode;
                 existingUser.Profile.UpdatedAt = DateTimeOffset.UtcNow;
+                changed = true;
+            }
+            if (changed)
+            {
                 await dbContext.SaveChangesAsync(cancellationToken);
             }
             return;
@@ -227,10 +240,11 @@ public static class DatabaseSeeder
         if (string.IsNullOrWhiteSpace(defaultPassword))
             return;
 
-        var demoEmail = "maya.patel@crestlinebank.example.com";
+        var demoEmail = "rohan.verma@meridianlogistics.in";
+        var legacyDemoEmail = "maya.patel@crestlinebank.example.com";
         var customer = await dbContext.Users
             .Include(u => u.Profile)
-            .FirstOrDefaultAsync(u => u.Email == demoEmail, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Email == demoEmail || u.Email == legacyDemoEmail, cancellationToken);
 
         if (customer is null)
         {
@@ -246,13 +260,13 @@ public static class DatabaseSeeder
                 Profile = new CustomerProfile
                 {
                     Id = Guid.NewGuid(),
-                    FirstName = "Maya",
-                    LastName = "Patel",
+                    FirstName = "Rohan",
+                    LastName = "Verma",
                     PhoneNumber = "+919876543210",
                     DateOfBirth = new DateOnly(1992, 8, 14),
                     AddressLine1 = "42 Residency Road, Ashok Nagar",
                     City = "Bengaluru",
-                    State = "KA",
+                    State = "Karnataka",
                     PostalCode = "560025",
                     EmploymentStatus = "Employed Full-Time",
                     AnnualIncome = 1250000m,
@@ -263,16 +277,33 @@ public static class DatabaseSeeder
             dbContext.Users.Add(customer);
             await dbContext.SaveChangesAsync(cancellationToken);
         }
-        else if (customer.Profile is not null && customer.Profile.AnnualIncome == 82000m)
+        else
         {
-            customer.Profile.PhoneNumber = "+919876543210";
-            customer.Profile.AddressLine1 = "42 Residency Road, Ashok Nagar";
-            customer.Profile.City = "Bengaluru";
-            customer.Profile.State = "KA";
-            customer.Profile.PostalCode = "560025";
-            customer.Profile.AnnualIncome = 1250000m;
-            customer.Profile.UpdatedAt = DateTimeOffset.UtcNow;
-            await dbContext.SaveChangesAsync(cancellationToken);
+            var updatedCustomer = false;
+            if (!string.Equals(customer.Email, demoEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                customer.Email = demoEmail;
+                updatedCustomer = true;
+            }
+            if (customer.Profile is not null &&
+                (customer.Profile.AnnualIncome == 82000m ||
+                 string.Equals(customer.Profile.FirstName, "Maya", StringComparison.OrdinalIgnoreCase)))
+            {
+                customer.Profile.FirstName = "Rohan";
+                customer.Profile.LastName = "Verma";
+                customer.Profile.PhoneNumber = "+919876543210";
+                customer.Profile.AddressLine1 = "42 Residency Road, Ashok Nagar";
+                customer.Profile.City = "Bengaluru";
+                customer.Profile.State = "Karnataka";
+                customer.Profile.PostalCode = "560025";
+                customer.Profile.AnnualIncome = 1250000m;
+                customer.Profile.UpdatedAt = DateTimeOffset.UtcNow;
+                updatedCustomer = true;
+            }
+            if (updatedCustomer)
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
         }
 
         var existingNumbers = await dbContext.SupportTickets

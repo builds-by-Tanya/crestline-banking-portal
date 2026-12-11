@@ -5,7 +5,7 @@ Full-stack retail banking customer portal and internal support workbench built w
 ## Capabilities
 
 ### Customer Portal
-- Registration, sign-in, and JWT Bearer session management
+- Registration, sign-in, and JWT Bearer session management with strict **Official Email Policy** (personal/disposable webmail blocked)
 - Customer profile management with server-side validation (age 18+, Indian `+91` 10-digit mobile format, 6-digit PIN code, INR income)
 - Retail banking product catalog (`SavingsAccount`, `CheckingAccount`, `CreditCard`, `PersonalLoan`, `TermDeposit`) in INR (`₹`)
 - Product application intake and chronological status tracking (`Submitted` -> `UnderReview` -> `Approved` / `Rejected`)
@@ -75,7 +75,7 @@ Copy `Crestline.Api/appsettings.example.json` to `Crestline.Api/appsettings.Deve
   "AWS": {
     "Region": "us-east-1",
     "S3BucketName": "crestline-kyc-documents-dev",
-    "SesSenderEmail": "notifications@crestlinebank.example.com",
+    "SesSenderEmail": "notifications@crestlinebank.in",
     "BedrockModelId": "amazon.nova-lite-v1:0",
     "UseLocalStorageFallback": true,
     "UseLocalNotificationFallback": true,
@@ -114,9 +114,14 @@ When `Seed:DefaultPassword` is set in Development (`Crestline.Api/appsettings.De
 
 | Role | Email | Local Dev Password (`Seed:DefaultPassword`) | Purpose |
 | --- | --- | --- | --- |
-| `Admin` | `admin@crestlinebank.example.com` | `CrestlineDev!2026` | Underwriting decisions (`/review`), KYC verification, and Support Desk |
-| `SupportAgent` | `support@crestlinebank.example.com` | `CrestlineDev!2026` | Review queue and Support Desk AI workbench (`/support-desk`) |
-| `Customer` | `maya.patel@crestlinebank.example.com` | `CrestlineDev!2026` | Sample customer linked to seeded support tickets (`SUP-2026-10001..10003`) |
+| `Admin` | `admin@crestlinebank.in` | `CrestlineDev!2026` | Underwriting decisions (`/review`), KYC verification, and Support Desk |
+| `SupportAgent` | `support@crestlinebank.in` | `CrestlineDev!2026` | Review queue and Support Desk AI workbench (`/support-desk`) |
+| `Customer` | `rohan.verma@meridianlogistics.in` | `CrestlineDev!2026` | Sample customer linked to seeded support tickets (`SUP-2026-10001..10003`) |
+
+### Official Email Policy (`Auth:EmailPolicy`)
+
+- **Customer Portal (`/register`):** Blocks personal webmail and disposable domains configured under `Auth:EmailPolicy:BlockedFreeAndDisposableDomains` (including subdomains). When `Auth:EmailPolicy:CustomerAllowedDomains` is populated, only explicitly listed domains are accepted.
+- **Staff Portal (`/admin/login`):** Strictly requires an official `@crestlinebank.in` email (`Auth:EmailPolicy:StaffAllowedDomains`) for `Admin` and `SupportAgent` accounts.
 
 ## Environment Variables Reference
 

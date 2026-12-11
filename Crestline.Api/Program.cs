@@ -25,6 +25,8 @@ builder.Services.Configure<AwsOptions>(
     builder.Configuration.GetSection(AwsOptions.SectionName));
 builder.Services.Configure<JwtOptions>(
     builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.Configure<EmailPolicyOptions>(
+    builder.Configuration.GetSection(EmailPolicyOptions.SectionName));
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Host=localhost;Port=5432;Database=crestline;Username=crestline_app;Password=crestline_dev_password";
@@ -32,6 +34,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
+builder.Services.AddSingleton<IEmailDomainValidator, EmailDomainValidator>();
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IProfileService, ProfileService>();
