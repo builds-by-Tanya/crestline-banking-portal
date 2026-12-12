@@ -1,28 +1,46 @@
+using System.Net;
 using System.Text;
-using Amazon.Runtime;
 using Crestline.Core.Entities;
 using Crestline.Core.Enums;
 using Crestline.Core.Interfaces;
+using Crestline.Core.Options;
 using Crestline.Infrastructure.Persistence;
 using Crestline.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace Crestline.Tests;
 
 public sealed class SupportAiTests
 {
-    private sealed class ThrowingAwsSentimentAnalyzer : ISentimentAnalyzer
+    private sealed class ThrowingSentimentAnalyzer : ISentimentAnalyzer
     {
         public Task<SentimentResult> AnalyzeAsync(string text, CancellationToken cancellationToken = default) =>
-            throw new AmazonClientException("Simulated missing AWS credentials");
+            throw new InvalidOperationException("Simulated sentiment failure");
     }
 
-    private sealed class ThrowingAwsReasoningClient : ITicketReasoningClient
+    private sealed class ThrowingReasoningClient : ITicketReasoningClient
     {
         public Task<TicketReasoningOutput> GenerateAsync(TicketReasoningInput input, CancellationToken cancellationToken = default) =>
-            throw new AmazonClientException("Simulated missing Bedrock credentials");
+            throw new HttpRequestException("Simulated upstream LLM rate limit or outage");
+    }
+
+    private sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> handler) : HttpMessageHandler
+    {
+        public HttpRequestMessage? LastRequest { get; private set; }
+        public string? LastRequestBody { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            LastRequest = request;
+            if (request.Content is not null)
+            {
+                LastRequestBody = await request.Content.ReadAsStringAsync(cancellationToken);
+            }
+            return handler(request);
+        }
     }
 
     [Fact]
@@ -49,7 +67,7 @@ public sealed class SupportAiTests
         }
         """;
 
-        var (summary, response, actions) = BedrockTicketReasoningClient.ParseStructuredResponse(
+        var (summary, response, actions) = StructuredTicketResponseParser.ParseStructuredResponse(
             json,
             NullLogger.Instance);
 
@@ -72,7 +90,7 @@ public sealed class SupportAiTests
         ```
         """;
 
-        var (summary, _, actions) = BedrockTicketReasoningClient.ParseStructuredResponse(
+        var (summary, _, actions) = StructuredTicketResponseParser.ParseStructuredResponse(
             fenced,
             NullLogger.Instance);
 
@@ -84,9 +102,137 @@ public sealed class SupportAiTests
     public void ParseStructuredResponse_MalformedPayload_ThrowsInvalidOperationException()
     {
         Assert.Throws<InvalidOperationException>(() =>
-            BedrockTicketReasoningClient.ParseStructuredResponse(
+            StructuredTicketResponseParser.ParseStructuredResponse(
                 "not valid json at all",
                 NullLogger.Instance));
+    }
+
+    [Fact]
+    public async Task VaderSentimentAnalyzer_DetectsNegativePositiveNeutralAndMixedMessages()
+    {
+        var vader = new VaderSentimentAnalyzer();
+
+        var negative = await vader.AnalyzeAsync(
+            "This delay is terrible and completely unacceptable. Still pending and frustrating!");
+        var positive = await vader.AnalyzeAsync(
+            "Thank you so much for the wonderful, fast and helpful onboarding experience!");
+        var neutral = await vader.AnalyzeAsync(
+            "What are the branch hours on Saturday?");
+        var mixed = await vader.AnalyzeAsync(
+            "Thank you for the helpful quick signup, however the terrible delay and error is frustrating.");
+
+        Assert.Equal(SentimentLabel.Negative, negative.Label);
+        Assert.True(negative.NegativeScore > negative.PositiveScore);
+        Assert.Equal(SentimentLabel.Positive, positive.Label);
+        Assert.True(positive.PositiveScore > positive.NegativeScore);
+        Assert.Equal(SentimentLabel.Neutral, neutral.Label);
+        Assert.Equal(SentimentLabel.Mixed, mixed.Label);
+        Assert.True(mixed.MixedScore > 0m);
+    }
+
+    [Fact]
+    public async Task FreeTierLlmClient_GroqProvider_ParsesChatCompletionJson()
+    {
+        var groqEnvelope = """
+        {
+          "choices": [
+            {
+              "message": {
+                "content": "{\"summary\":\"Customer awaits verification for ₹3,50,000 loan.\",\"suggestedResponse\":\"Dear Rohan, your KYC document is under priority review.\",\"nextBestActions\":[{\"title\":\"Verify KYC\",\"rationale\":\"Document pending.\",\"actionType\":\"VerifyKyc\",\"priority\":\"High\"}]}"
+              }
+            }
+          ]
+        }
+        """;
+
+        var stub = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(groqEnvelope, Encoding.UTF8, "application/json")
+        });
+
+        using var httpClient = new HttpClient(stub);
+        var client = new FreeTierLlmReasoningClient(
+            httpClient,
+            Options.Create(new AiAssistantOptions
+            {
+                Provider = "Groq",
+                ApiKey = "test-groq-key",
+                Model = "llama-3.3-70b-versatile"
+            }),
+            NullLogger<FreeTierLlmReasoningClient>.Instance);
+
+        var output = await client.GenerateAsync(new TicketReasoningInput(
+            "SUP-2026-10001",
+            "KYC pending",
+            "KycVerification",
+            "Rohan Verma",
+            "Pending",
+            "CRB-2026-DEMO1",
+            "Fixed-Rate Personal Loan",
+            "UnderReview",
+            SentimentLabel.Negative,
+            ResponseTone.DeEscalation,
+            [new TicketMessageContext("Customer", "Still pending.", DateTime.UtcNow)],
+            350000m));
+
+        Assert.Equal("groq (llama-3.3-70b-versatile) + vader", output.ModelProvider);
+        Assert.Contains("₹3,50,000", output.Summary);
+        Assert.Equal("https://api.groq.com/openai/v1/chat/completions", stub.LastRequest?.RequestUri?.ToString());
+        Assert.Contains("₹3,50,000", stub.LastRequestBody);
+    }
+
+    [Fact]
+    public async Task FreeTierLlmClient_GeminiProvider_ParsesGenerateContentJson()
+    {
+        var geminiEnvelope = """
+        {
+          "candidates": [
+            {
+              "content": {
+                "parts": [
+                  {
+                    "text": "{\"summary\":\"Customer inquired about ₹1,50,000 Fixed Deposit payout.\",\"suggestedResponse\":\"Dear Rohan, interest on your ₹1,50,000 deposit can be paid quarterly or at maturity.\",\"nextBestActions\":[{\"title\":\"Send payout schedule\",\"rationale\":\"Share FD payout details.\",\"actionType\":\"SendFollowUp\",\"priority\":\"Low\"}]}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+        """;
+
+        var stub = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(geminiEnvelope, Encoding.UTF8, "application/json")
+        });
+
+        using var httpClient = new HttpClient(stub);
+        var client = new FreeTierLlmReasoningClient(
+            httpClient,
+            Options.Create(new AiAssistantOptions
+            {
+                Provider = "Gemini",
+                ApiKey = "test-gemini-key",
+                Model = "gemini-2.5-flash"
+            }),
+            NullLogger<FreeTierLlmReasoningClient>.Instance);
+
+        var output = await client.GenerateAsync(new TicketReasoningInput(
+            "SUP-2026-10003",
+            "FD payout inquiry",
+            "ProductInquiry",
+            "Rohan Verma",
+            "Verified",
+            "CRB-2026-DEMO2",
+            "12-Month Fixed Deposit",
+            "Approved",
+            SentimentLabel.Positive,
+            ResponseTone.Standard,
+            [new TicketMessageContext("Customer", "How is interest paid?", DateTime.UtcNow)],
+            150000m));
+
+        Assert.Equal("gemini (gemini-2.5-flash) + vader", output.ModelProvider);
+        Assert.Contains("₹1,50,000", output.SuggestedResponse);
+        Assert.Contains("generativelanguage.googleapis.com", stub.LastRequest?.RequestUri?.ToString());
     }
 
     [Fact]
@@ -148,17 +294,7 @@ public sealed class SupportAiTests
     }
 
     [Fact]
-    public void ComprehendTruncate_RespectsMaxUtf8ByteLimit()
-    {
-        var text = new string('₹', 2000); // 3 bytes per char in UTF-8
-        var truncated = ComprehendSentimentAnalyzer.TruncateToUtf8Limit(text, 4900);
-
-        Assert.True(Encoding.UTF8.GetByteCount(truncated) <= 4900);
-        Assert.True(truncated.Length > 1000);
-    }
-
-    [Fact]
-    public async Task SupportAiAssistant_DevFallbackOnMissingAwsCredentials_PersistsAnalysis()
+    public async Task SupportAiAssistant_FallbackOnUpstreamFailure_PersistsAnalysis()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase($"ai-dev-fallback-{Guid.NewGuid():N}")
@@ -213,10 +349,10 @@ public sealed class SupportAiTests
 
         var service = new SupportAiAssistantService(
             db,
-            new ThrowingAwsSentimentAnalyzer(),
-            new ThrowingAwsReasoningClient(),
+            new ThrowingSentimentAnalyzer(),
+            new ThrowingReasoningClient(),
             new LocalSupportAiFallbackService(),
-            allowDevCredentialFallback: true,
+            allowFallbackOnError: true,
             NullLogger<SupportAiAssistantService>.Instance);
 
         var analysis = await service.AnalyzeTicketAsync(ticketId, ResponseTone.DeEscalation);

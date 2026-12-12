@@ -1,36 +1,20 @@
 using System.Text.Json;
-using Amazon.BedrockRuntime;
-using Amazon.BedrockRuntime.Model;
 using Crestline.Core.DTOs.Support;
-using Crestline.Core.Enums;
 using Crestline.Core.Formatting;
 using Crestline.Core.Interfaces;
-using Crestline.Core.Options;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace Crestline.Infrastructure.Services;
 
-public sealed class BedrockTicketReasoningClient(
-    IAmazonBedrockRuntime bedrockClient,
-    IOptions<AwsOptions> awsOptions,
-    ILogger<BedrockTicketReasoningClient> logger) : ITicketReasoningClient
+internal static class StructuredTicketResponseParser
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
     };
 
-    private readonly AwsOptions _options = awsOptions.Value;
-
-    public async Task<TicketReasoningOutput> GenerateAsync(
-        TicketReasoningInput input,
-        CancellationToken cancellationToken = default)
+    internal static (string SystemPrompt, string UserPrompt) BuildPrompts(TicketReasoningInput input)
     {
-        var modelId = string.IsNullOrWhiteSpace(_options.BedrockModelId)
-            ? "amazon.nova-lite-v1:0"
-            : _options.BedrockModelId;
-
         var systemPrompt =
             "You are an internal support operations assistant for Crestline Banking, a regulated retail bank operating in India. " +
             "Return ONLY a single valid JSON object with no markdown commentary outside the JSON. " +
@@ -64,38 +48,7 @@ public sealed class BedrockTicketReasoningClient(
             $"Conversation History:\n{messagesText}\n\n" +
             "Generate the JSON response now.";
 
-        var request = new ConverseRequest
-        {
-            ModelId = modelId,
-            System = [new SystemContentBlock { Text = systemPrompt }],
-            Messages =
-            [
-                new Message
-                {
-                    Role = ConversationRole.User,
-                    Content = [new ContentBlock { Text = userPrompt }]
-                }
-            ],
-            InferenceConfig = new InferenceConfiguration
-            {
-                MaxTokens = 1200,
-                Temperature = 0.2f
-            }
-        };
-
-        var response = await bedrockClient.ConverseAsync(request, cancellationToken);
-        var rawText = response.Output?.Message?.Content?
-            .FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Text))?.Text;
-
-        if (string.IsNullOrWhiteSpace(rawText))
-            throw new InvalidOperationException("Bedrock returned an empty response.");
-
-        var parsed = ParseStructuredResponse(rawText, logger);
-        return new TicketReasoningOutput(
-            parsed.Summary,
-            parsed.SuggestedResponse,
-            parsed.NextBestActions,
-            $"aws-bedrock+comprehend ({modelId})");
+        return (systemPrompt, userPrompt);
     }
 
     internal static (string Summary, string SuggestedResponse, IReadOnlyList<NextBestActionDto> NextBestActions)
@@ -111,7 +64,7 @@ public sealed class BedrockTicketReasoningClient(
 
         try
         {
-            var payload = JsonSerializer.Deserialize<BedrockPayload>(cleaned, JsonOptions);
+            var payload = JsonSerializer.Deserialize<LlmPayload>(cleaned, JsonOptions);
             if (payload is null ||
                 string.IsNullOrWhiteSpace(payload.Summary) ||
                 string.IsNullOrWhiteSpace(payload.SuggestedResponse))
@@ -125,7 +78,7 @@ public sealed class BedrockTicketReasoningClient(
                 .Select(a => new NextBestActionDto(
                     a.Title.Trim(),
                     string.IsNullOrWhiteSpace(a.Rationale) ? "Follow standard support procedure." : a.Rationale.Trim(),
-                    string.IsNullOrWhiteSpace(a.ActionType) ? "SendStatusUpdate" : a.ActionType.Trim(),
+                    string.IsNullOrWhiteSpace(a.ActionType) ? "SendFollowUp" : a.ActionType.Trim(),
                     string.IsNullOrWhiteSpace(a.Priority) ? "Medium" : a.Priority.Trim()))
                 .ToList();
 
@@ -134,7 +87,7 @@ public sealed class BedrockTicketReasoningClient(
                 actions.Add(new NextBestActionDto(
                     "Send customer update",
                     "Confirm next steps and expected handling window with the customer.",
-                    "SendStatusUpdate",
+                    "SendFollowUp",
                     "Medium"));
             }
 
@@ -142,8 +95,8 @@ public sealed class BedrockTicketReasoningClient(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to parse structured JSON from Bedrock response.");
-            throw new InvalidOperationException("Bedrock output was not valid structured JSON.", ex);
+            logger.LogWarning(ex, "Failed to parse structured JSON from LLM response.");
+            throw new InvalidOperationException("LLM output was not valid structured JSON.", ex);
         }
     }
 
@@ -168,14 +121,14 @@ public sealed class BedrockTicketReasoningClient(
         return trimmed.Trim();
     }
 
-    private sealed class BedrockPayload
+    private sealed class LlmPayload
     {
         public string Summary { get; set; } = string.Empty;
         public string SuggestedResponse { get; set; } = string.Empty;
-        public List<BedrockActionItem>? NextBestActions { get; set; }
+        public List<LlmActionItem>? NextBestActions { get; set; }
     }
 
-    private sealed class BedrockActionItem
+    private sealed class LlmActionItem
     {
         public string Title { get; set; } = string.Empty;
         public string Rationale { get; set; } = string.Empty;
