@@ -32,8 +32,8 @@ public sealed class VaderSentimentAnalyzer : ISentimentAnalyzer
         SentimentLabel label;
         double mixedWeight = 0d;
 
-        if (rawPos >= 0.10d &&
-            rawNeg >= 0.10d &&
+        if (rawPos >= 0.08d &&
+            rawNeg >= 0.08d &&
             (Math.Abs(polarity.Compound) < 0.70d || Math.Min(rawPos, rawNeg) >= 0.35d * Math.Max(rawPos, rawNeg)))
         {
             label = SentimentLabel.Mixed;
