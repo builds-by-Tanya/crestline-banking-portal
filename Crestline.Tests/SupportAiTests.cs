@@ -120,7 +120,7 @@ public sealed class SupportAiTests
         var neutral = await vader.AnalyzeAsync(
             "What are the branch hours on Saturday?");
         var mixed = await vader.AnalyzeAsync(
-            "Thank you for the helpful quick signup, however the terrible delay and error is frustrating.");
+            "The onboarding was great and very helpful, though the portal had a minor delay.");
 
         Assert.Equal(SentimentLabel.Negative, negative.Label);
         Assert.True(negative.NegativeScore > negative.PositiveScore);
