@@ -614,8 +614,8 @@ export function SupportDeskDetailPage() {
                     <span>Analyzed {formatIndianDateTime(analysis.analyzedAt)}</span>
                     <span>
                       {analysis.modelProvider === 'local-fallback'
-                        ? 'Local Dev Fallback'
-                        : 'AWS Bedrock & Comprehend'}
+                        ? 'VADER NLP + Local Rule Engine'
+                        : analysis.modelProvider}
                     </span>
                   </div>
                 </div>

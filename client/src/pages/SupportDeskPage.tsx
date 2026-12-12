@@ -143,7 +143,7 @@ export function SupportDeskPage() {
                 {formatIndianNumber(negativeSentimentCount)}
               </span>
               <div className="kpi-foot">
-                <span>Flagged by Comprehend / triage</span>
+                <span>Flagged by NLP sentiment triage</span>
               </div>
             </div>
 

@@ -1,8 +1,6 @@
 using System.Text;
 using System.Threading.RateLimiting;
 using Amazon;
-using Amazon.BedrockRuntime;
-using Amazon.Comprehend;
 using Amazon.S3;
 using Amazon.SimpleEmail;
 using Amazon.SimpleNotificationService;
@@ -23,6 +21,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<AwsOptions>(
     builder.Configuration.GetSection(AwsOptions.SectionName));
+builder.Services.Configure<AiAssistantOptions>(
+    builder.Configuration.GetSection(AiAssistantOptions.SectionName));
 builder.Services.Configure<JwtOptions>(
     builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.Configure<EmailPolicyOptions>(
@@ -45,13 +45,33 @@ builder.Services.AddScoped<IKycService, KycService>();
 builder.Services.AddScoped<IApplicationReviewService, ApplicationReviewService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ISupportTicketService, SupportTicketService>();
+var aiOptions = builder.Configuration.GetSection(AiAssistantOptions.SectionName).Get<AiAssistantOptions>() ?? new AiAssistantOptions();
+
 builder.Services.AddSingleton<LocalSupportAiFallbackService>();
+builder.Services.AddSingleton<ISentimentAnalyzer, VaderSentimentAnalyzer>();
+builder.Services.AddHttpClient<FreeTierLlmReasoningClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(25);
+});
+
+var useRemoteLlm = !string.IsNullOrWhiteSpace(aiOptions.ApiKey) &&
+    !string.Equals(aiOptions.Provider?.Trim(), "Local", StringComparison.OrdinalIgnoreCase);
+
+if (useRemoteLlm)
+{
+    builder.Services.AddScoped<ITicketReasoningClient>(sp => sp.GetRequiredService<FreeTierLlmReasoningClient>());
+}
+else
+{
+    builder.Services.AddSingleton<ITicketReasoningClient>(sp => sp.GetRequiredService<LocalSupportAiFallbackService>());
+}
+
 builder.Services.AddScoped<ISupportAiAssistantService>(sp => new SupportAiAssistantService(
     sp.GetRequiredService<AppDbContext>(),
     sp.GetRequiredService<ISentimentAnalyzer>(),
     sp.GetRequiredService<ITicketReasoningClient>(),
     sp.GetRequiredService<LocalSupportAiFallbackService>(),
-    builder.Environment.IsDevelopment(),
+    aiOptions.FallbackToLocalOnError || builder.Environment.IsDevelopment(),
     sp.GetRequiredService<ILogger<SupportAiAssistantService>>()));
 
 var awsOptions = builder.Configuration.GetSection(AwsOptions.SectionName).Get<AwsOptions>() ?? new AwsOptions();
@@ -78,19 +98,6 @@ else
     builder.Services.AddSingleton<IAmazonSimpleEmailService>(_ => new AmazonSimpleEmailServiceClient(awsRegion));
     builder.Services.AddSingleton<IAmazonSimpleNotificationService>(_ => new AmazonSimpleNotificationServiceClient(awsRegion));
     builder.Services.AddScoped<IExternalNotificationSender, AwsNotificationSender>();
-}
-
-if (awsOptions.UseLocalAiFallback)
-{
-    builder.Services.AddSingleton<ISentimentAnalyzer>(sp => sp.GetRequiredService<LocalSupportAiFallbackService>());
-    builder.Services.AddSingleton<ITicketReasoningClient>(sp => sp.GetRequiredService<LocalSupportAiFallbackService>());
-}
-else
-{
-    builder.Services.AddSingleton<IAmazonComprehend>(_ => new AmazonComprehendClient(awsRegion));
-    builder.Services.AddSingleton<IAmazonBedrockRuntime>(_ => new AmazonBedrockRuntimeClient(awsRegion));
-    builder.Services.AddScoped<ISentimentAnalyzer, ComprehendSentimentAnalyzer>();
-    builder.Services.AddScoped<ITicketReasoningClient, BedrockTicketReasoningClient>();
 }
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
@@ -225,7 +232,7 @@ try
 
     await DatabaseSeeder.SeedBankingProductsAsync(db);
 
-    if (app.Environment.IsDevelopment())
+    if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Seed:EnableOnStartup"))
     {
         var seedPassword = app.Configuration["Seed:DefaultPassword"];
         if (!string.IsNullOrWhiteSpace(seedPassword))

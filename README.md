@@ -16,14 +16,14 @@ Full-stack retail banking customer portal and internal support workbench built w
 ### Internal Underwriting & Support Workbench
 - Underwriting queue (`/review`) with status/search filtering, KYC document verification, and decision controls backed by Amazon SES/SNS
 - Support ticket queue (`/support-desk`) with internal notes, status/priority controls, and public replies
-- Case Insights assistant powered by Amazon Comprehend (customer sentiment scoring) and Amazon Bedrock Converse API (ticket summarization, tone-controlled reply drafting, and next-best actions)
+- Case Insights assistant powered by in-process VADER NLP (`VaderSharp2` customer sentiment scoring) and free-tier LLM reasoning via Groq or Google Gemini (ticket summarization, tone-controlled reply drafting, and next-best actions)
 
 ## Tech Stack
 
-- **Backend**: ASP.NET Core Web API (.NET 8), Entity Framework Core 8, Npgsql (PostgreSQL), JWT Bearer auth, built-in rate limiting
+- **Backend**: ASP.NET Core Web API (.NET 8), Entity Framework Core 8, Npgsql (PostgreSQL), `VaderSharp2`, JWT Bearer auth, built-in rate limiting
 - **Frontend**: React 19, TypeScript, Vite, React Router, `@tabler/icons-react`
 - **Tests**: xUnit, EF Core InMemory (`Crestline.Tests`)
-- **AWS Services**: Amazon RDS (PostgreSQL), Amazon S3, Amazon SES, Amazon SNS, Amazon Bedrock, Amazon Comprehend, AWS App Runner, AWS Amplify
+- **AWS Free-Plan Services & AI**: Amazon EC2 (`t3.micro`), Amazon RDS (PostgreSQL `db.t4g.micro`), Amazon S3, Amazon CloudFront, Amazon SES, Amazon SNS, Amazon ECR, plus Groq / Google Gemini free-tier LLM API and VADER NLP
 
 ## Project Structure
 
@@ -76,10 +76,14 @@ Copy `Crestline.Api/appsettings.example.json` to `Crestline.Api/appsettings.Deve
     "Region": "us-east-1",
     "S3BucketName": "crestline-kyc-documents-dev",
     "SesSenderEmail": "notifications@crestlinebank.in",
-    "BedrockModelId": "amazon.nova-lite-v1:0",
     "UseLocalStorageFallback": true,
-    "UseLocalNotificationFallback": true,
-    "UseLocalAiFallback": true
+    "UseLocalNotificationFallback": true
+  },
+  "AiAssistant": {
+    "Provider": "Local",
+    "ApiKey": "",
+    "Model": "llama-3.3-70b-versatile",
+    "FallbackToLocalOnError": true
   }
 }
 ```
@@ -137,10 +141,13 @@ When `Seed:DefaultPassword` is set in Development (`Crestline.Api/appsettings.De
 | `AWS__S3BucketName` | Private Amazon S3 bucket for KYC documents |
 | `AWS__SesSenderEmail` | Verified Amazon SES sender address |
 | `AWS__SnsTopicArn` | Optional Amazon SNS topic ARN for application decision events |
-| `AWS__BedrockModelId` | Amazon Bedrock foundation model ID (default `amazon.nova-lite-v1:0`) |
 | `AWS__UseLocalStorageFallback` | `false` in production; `true` stores KYC files under `local-kyc-storage/` |
 | `AWS__UseLocalNotificationFallback` | `false` in production; `true` logs decision emails locally |
-| `AWS__UseLocalAiFallback` | `false` in production; `true` uses deterministic local AI fallback |
+| `AiAssistant__Provider` | `Groq`, `Gemini`, or `Local` (in-process VADER + local rule drafts) |
+| `AiAssistant__ApiKey` | Free-tier API key for Groq or Google Gemini (set on server via env var, never committed) |
+| `AiAssistant__Model` | Optional model override (defaults: `llama-3.3-70b-versatile` for Groq, `gemini-2.5-flash` for Gemini) |
+| `AiAssistant__FallbackToLocalOnError` | `true` to degrade gracefully to local drafts if an upstream API key is missing or rate-limited |
+| `Seed__EnableOnStartup` | Set `"true"` only if initial admin/agent demo accounts should be seeded on production startup |
 | `VITE_API_BASE_URL` | Frontend build/runtime API base URL |
 
 ## Running Tests & Builds
@@ -153,4 +160,4 @@ cd client && npm run build
 
 ## Deployment Overview
 
-Production deployment uses AWS App Runner for `Crestline.Api` (via [Dockerfile](Dockerfile)), Amazon RDS for PostgreSQL, Amazon S3/SES/SNS/Bedrock/Comprehend with IAM role permissions defined in [aws/iam-policy-example.json](aws/iam-policy-example.json), and AWS Amplify Hosting for `client/` via [amplify.yml](amplify.yml). See [docs/aws-deployment.md](docs/aws-deployment.md) for step-by-step instructions.
+Production deployment runs on the AWS Free Plan: `Crestline.Api` containerized via [Dockerfile](Dockerfile) on Amazon EC2 (`t3.micro`) behind Nginx + Amazon CloudFront HTTPS, Amazon RDS (`db.t4g.micro`) for PostgreSQL, Amazon S3/SES/SNS with IAM permissions from [aws/iam-policy-example.json](aws/iam-policy-example.json), and `client/` served from Amazon S3 + CloudFront (or AWS Amplify via [amplify.yml](amplify.yml)). See [docs/aws-deployment.md](docs/aws-deployment.md) for step-by-step instructions.
