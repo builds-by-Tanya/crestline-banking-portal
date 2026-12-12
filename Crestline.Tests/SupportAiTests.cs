@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Crestline.Core.Entities;
 using Crestline.Core.Enums;
 using Crestline.Core.Interfaces;
@@ -178,7 +179,9 @@ public sealed class SupportAiTests
         Assert.Equal("groq (llama-3.3-70b-versatile) + vader", output.ModelProvider);
         Assert.Contains("₹3,50,000", output.Summary);
         Assert.Equal("https://api.groq.com/openai/v1/chat/completions", stub.LastRequest?.RequestUri?.ToString());
-        Assert.Contains("₹3,50,000", stub.LastRequestBody);
+        using var reqDoc = JsonDocument.Parse(stub.LastRequestBody!);
+        var sentUserPrompt = reqDoc.RootElement.GetProperty("messages")[1].GetProperty("content").GetString();
+        Assert.Contains("₹3,50,000", sentUserPrompt);
     }
 
     [Fact]
