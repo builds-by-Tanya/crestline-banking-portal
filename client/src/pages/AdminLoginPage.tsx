@@ -133,7 +133,7 @@ export function AdminLoginPage() {
             </li>
             <li className="auth-fact-item">
               <IconHeadset size={16} stroke={1.5} className="auth-fact-icon" />
-              <span>Triage support tickets with Bedrock summaries and Comprehend sentiment</span>
+              <span>Triage support tickets with automated summaries and VADER sentiment</span>
             </li>
             <li className="auth-fact-item">
               <IconShieldLock size={16} stroke={1.5} className="auth-fact-icon" />

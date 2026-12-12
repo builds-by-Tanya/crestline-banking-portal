@@ -38,7 +38,8 @@ services:
       Seed__DefaultPassword: "CrestlineDev!2026"
       AWS__UseLocalStorageFallback: "true"
       AWS__UseLocalNotificationFallback: "true"
-      AWS__UseLocalAiFallback: "true"
+      AiAssistant__Provider: "Local"
+      AiAssistant__FallbackToLocalOnError: "true"
 
 volumes:
   crestline_pgdata:

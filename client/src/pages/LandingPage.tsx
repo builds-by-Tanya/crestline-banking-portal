@@ -213,7 +213,7 @@ export function LandingPage() {
               </div>
               <div className="ribbon-item">
                 <IconHeadset size={18} stroke={1.75} />
-                <span>Bedrock Support Desk</span>
+                <span>Assisted Support Desk</span>
               </div>
             </div>
           </div>
@@ -358,7 +358,7 @@ export function LandingPage() {
                     <span className="bento-kicker">INTERNAL OPERATIONS WORKBENCH</span>
                     <h3 className="bento-title font-display">Agent Support Workbench</h3>
                     <p className="bento-copy">
-                      Structured case summaries, Amazon Comprehend sentiment scoring, tone-aware
+                      Structured case summaries, VADER NLP sentiment scoring, tone-aware
                       response drafts, and operational next-best actions inside one case view.
                     </p>
                     <div className="bento-card-foot" style={{ marginTop: 20 }}>

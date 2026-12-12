@@ -27,22 +27,6 @@
         "sns:Publish"
       ],
       "Resource": "arn:aws:sns:us-east-1:123456789012:crestline-application-decisions"
-    },
-    {
-      "Sid": "BedrockTicketAssistant",
-      "Effect": "Allow",
-      "Action": [
-        "bedrock:InvokeModel"
-      ],
-      "Resource": "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0"
-    },
-    {
-      "Sid": "ComprehendSentimentDetection",
-      "Effect": "Allow",
-      "Action": [
-        "comprehend:DetectSentiment"
-      ],
-      "Resource": "*"
     }
   ]
 }
